@@ -1,4 +1,4 @@
-"""One bounded UCI session per game, one search per unique ply."""
+﻿"""One bounded UCI session per game, one search per unique ply."""
 from concurrent.futures import CancelledError
 from contextlib import contextmanager, suppress
 import os
@@ -78,7 +78,12 @@ def analyze(game: chess.pgn.Game, ms: int, progress, cancelled) -> list[dict]:
                 raise CancelledError
             white = board.turn
             board.push(move)
-            after, next_line, next_depth = search(engine, board, ms)
+            repetition = (i == len(moves) and game.headers["Result"] == "1/2-1/2"
+                          and board.is_repetition(3))
+            if repetition:
+                after, next_line, next_depth = score(chess.engine.Cp(0)), [], 0
+            else:
+                after, next_line, next_depth = search(engine, board, ms)
             if cancelled():
                 raise CancelledError
             row = dict(fen=board.fen(), material=material(board), white=white,
@@ -89,6 +94,8 @@ def analyze(game: chess.pgn.Game, ms: int, progress, cancelled) -> list[dict]:
             row.update(classify(before, after, white, board.legal_moves.count() == 1,
                                 move == line[0]))
             row["coach"] = explain(board, move, row, next_line[0] if next_line else None)
+            if repetition:
+                row["coach"] = "De stelling komt voor de derde keer voor. De partij eindigt in remise. " + row["coach"]
             category = row["puzzle"] = puzzle(board, row, line)
             if category:
                 length = 2 * int(category[-1]) - 1 if category.startswith("Mat in ") else 1
@@ -98,3 +105,4 @@ def analyze(game: chess.pgn.Game, ms: int, progress, cancelled) -> list[dict]:
             before, line, depth = after, next_line, next_depth
             progress(i, len(moves))
     return results
+

@@ -1,4 +1,4 @@
-"""Transparent heuristics. Scores are stored from White's point of view."""
+﻿"""Transparent heuristics. Scores are stored from White's point of view."""
 from math import exp
 
 import chess
@@ -43,12 +43,15 @@ def classify(before, after, white, forced, best):
 
     missed = start == 1 and end != 1 and not best
     allowed = end == 0 and start != 0 and not best
+    delayed = start == end == 1 and not best and abs(after["mate"]) >= abs(before["mate"])
     if forced:
         label = "Geforceerde zet"
     elif best:
         label = "Beste zet"
     elif missed:
         label = "Gemiste schaakmat"
+    elif delayed:
+        label = "Gemiste kans"
     elif allowed or drop >= .25:
         label = "Blunder"
     elif start >= .7 and end < .55:
@@ -62,10 +65,10 @@ def classify(before, after, white, forced, best):
     else:
         label = "Goede zet"
 
-    penalty = max(drop, .12 if missed else 0, .25 if allowed else 0)
+    penalty = max(drop, .03 if delayed else 0, .12 if missed else 0, .25 if allowed else 0)
     accuracy = 100 if best or forced else round(100 * exp(-4 * penalty), 1)
     return dict(loss=loss, accuracy=accuracy, label=label, missedMate=missed,
-                allowedMate=allowed, drop=round(drop * 100, 2))
+                delayedMate=delayed, allowedMate=allowed, drop=round(drop * 100, 2))
 
 
 def capture(board, move):
@@ -90,6 +93,8 @@ def explain(board, move, result, reply):
     if result["missedMate"]:
         n = abs(result["before"]["mate"])
         parts.append(f"Stockfish vond mat in {n} met {result['best']}. Na de gespeelde zet vindt de engine die winst niet meer.")
+    elif result["delayedMate"]:
+        parts.append(f"Met {result['best']} zag Stockfish mat in {abs(result['before']['mate'])}. Nu duurt het nog {abs(result['after']['mate'])} zetten.")
     elif result["allowedMate"]:
         n = abs(result["after"]["mate"])
         parts.append(f"De tegenstander kan nu volgens Stockfish mat geven in {n}.")
@@ -132,7 +137,7 @@ def puzzle(board, result, line):
     """Use a legal engine PV only. Require actual checkmate for multi-step tasks."""
     if result["label"] not in {"Gemiste schaakmat", "Blunder", "Fout", "Gemiste kans", "Onnauwkeurigheid"}:
         return None
-    if result["missedMate"]:
+    if result["missedMate"] or result["delayedMate"]:
         n = abs(result["before"]["mate"])
         if n <= 3:
             test = board.copy(stack=False)
@@ -153,3 +158,4 @@ def puzzle(board, result, line):
     if result["label"] == "Blunder":
         return "Blunders verbeteren"
     return "Tactische kansen"
+

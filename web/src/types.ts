@@ -1,0 +1,14 @@
+import {reactive,watch} from 'vue'
+export interface Score {cp:number|null;mate:number|null;winner?:string}
+export interface Move {
+ san:string;uci:string;fen:string;white:boolean;before:Score;after:Score;best:string
+ pv:string[];loss:number|null;accuracy:number;label:string;coach:string;phase:string;material:number;puzzle:string|null;puzzlePv?:string[];depth:number;drop:number;missedMate:boolean;allowedMate:boolean
+}
+export interface Game {id:number;headers:Record<string,string>;white:boolean;initial:string;pgn:string;ms:number;moves:Move[]}
+const defaults = {username:'chikhalii',color:'auto',ms:150,board:'green' as 'green'|'blue'|'brown',pieces:'classic' as 'classic'|'modern',animation:true,sound:false,light:false}
+export const settings=reactive<typeof defaults>({...defaults,...JSON.parse(localStorage.getItem('mateory')||'{}')})
+watch(settings,s=>{
+ localStorage.setItem('mateory',JSON.stringify(s))
+ document.documentElement.classList.toggle('light',s.light)
+ document.documentElement.classList.toggle('still',!s.animation)
+},{immediate:true})
