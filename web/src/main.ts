@@ -1,6 +1,6 @@
 import {createApp} from 'vue'
 import {createRouter,createWebHashHistory} from 'vue-router'
-import '@fontsource-variable/inter/latin.css'
+import '@fontsource-variable/inter'
 import './theme.css'
 import App from './App.vue'
 import Overview from './Overview.vue'
