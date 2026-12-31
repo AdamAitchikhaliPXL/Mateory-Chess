@@ -1,0 +1,1 @@
+Branch feat/mateory-app. Basis veilig opgeslagen. Stockfish 19 lokaal. In uitvoering zijn src/api.py, src/analysis.py en web/src. Contract in web/src/types.ts. Bouw met npm.cmd --prefix web run build en start .venv/Scripts/python -m uvicorn src.api:app --port 8765. Nog integratietests en documentatie nodig.
