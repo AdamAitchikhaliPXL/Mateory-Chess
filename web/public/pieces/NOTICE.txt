@@ -1,0 +1,8 @@
+Original SVG sources, unmodified
+https://github.com/lichess-org/lila/tree/eb421c6637bcf4ec25c6ecc79421f9e3f3ca39b9/public/piece
+
+cburnett — Colin M.L. Burnett
+merida — Armando Hernandez Marroquin
+
+Both distributed under the GNU GPL version 2 or later.
+See LICENSE.txt and https://github.com/lichess-org/lila/blob/eb421c6637bcf4ec25c6ecc79421f9e3f3ca39b9/COPYING.md
