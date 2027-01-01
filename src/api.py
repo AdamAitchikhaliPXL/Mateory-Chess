@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import database as db
 from .chesscom import recent
+from .variation import Variation, variation
 from .jobs import ImportRequest, Jobs
 
 load_dotenv(db.ROOT / ".env")
@@ -64,6 +65,11 @@ async def validation_error(request, exc):
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+@app.post("/api/variation")
+def analyze_variation(request: Variation):
+    return variation(app.state.engine, request)
 
 
 @app.get("/api/games")

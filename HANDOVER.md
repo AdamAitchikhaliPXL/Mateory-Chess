@@ -42,3 +42,6 @@ qa.py vernieuwt de screenshots met de nieuwe zoekresultaten. Controleer het vers
 2. Training gebruikt de PV met extra controle op direct mat en mat in twee. Andere gelijkwaardige zetten zijn nog niet volledig herkenbaar. Eigen reviewvarianten krijgen geen live evaluatie.
 3. Linkimport werkt alleen binnen de recente openbare archiefselectie. De openingslijst is beperkt. Paginerings- en meertaligheidsondersteuning ontbreken. Profiel en statistieken zijn bedoeld voor één gebruiker.
 4. Houd frontend en backend synchroon via web/src/types.ts. Laat bij wijzigingen vooral de kleurtests, beide echte partijen en het opslaan na annulering opnieuw lopen.
+
+## Vervolg op feat/analyse-verbeteren
+Startpunt 48a2fad, SQLite-kopie data/voor-analyse-48a2fad.db gecontroleerd. De nulmeting gaf 28 geslaagde tests. Nu zijn MultiPV, tweede matzoekactie, tactische patronen en het endpoint voor gespeelde varianten toegevoegd. 31 tests geslaagd. Volgende stap is de Vue-koppeling. Zie docs/COMMITS.md voor vertalingen.

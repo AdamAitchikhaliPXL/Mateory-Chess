@@ -31,7 +31,11 @@ Een positieve evaluatie is voordelig voor wit. Honderd centipawns (cp) is ongeve
 
 Beste en geforceerde zetten krijgen 100. Anders is de zetnauwkeurigheid 100 × exp(−4 × straf), afgerond op één decimaal. Straf is de grootste van D en eventuele minima van 0,03 bij vertraagd mat, 0,12 bij verloren mat en 0,25 bij toegestaan mat. De partijscore is het rekenkundig gemiddelde van je eigen zetten. Het dashboard geeft iedere partij evenveel gewicht. De foutenteller in de geschiedenis telt fouten, blunders en gemiste matten.
 
-Een verdwenen matroute kan ook een zoekbeperking zijn. Een nieuwe matmelding verderop in dezelfde aanval kan dus meerdere gemiste routes opleveren. Er is geen MultiPV-vergelijking of bewezen offerdetectie. Het label briljant wordt niet toegekend.
+Een verdwenen matroute kan ook een zoekbeperking zijn. Een nieuwe matmelding verderop in dezelfde aanval kan dus meerdere gemiste routes opleveren. Stockfish geeft per stelling maximaal drie varianten (MultiPV). Bij een gevonden mat of een mat in de vorige stelling volgt een tweede zoekactie met tweemaal het budget, minimaal 120 en maximaal 3000 ms. De laatste zoekactie telt. Dit is geen wiskundig bewijs van de afwezigheid van mat.
+
+Voor beste en gedwongen zetten tellen we zoekruis als nul verlies. Bij andere zetten blijft het verschil tussen de twee stellingen leidend. Een kandidaat binnen 20 cp of met precies dezelfde matwaarde geldt in de puzzel als gelijkwaardig. Voor het label Gelijkwaardig eisen we bovendien hooguit drie procentpunten daling en geen gemiste of toegelaten mat. Bij normale scores is de straf ook minimaal min(0,06, cp-verlies / 5000).
+
+Een aangenomen offer vereist dat het net verplaatste stuk wordt geslagen en dat na de volgende eigen zet nog materiaal ontbreekt. Dit beschrijft de variant, geen intentie. Briljant is voorbehouden aan een opnieuw onderzochte eerste keuze met minstens twee punten offer, een matlijn tot het werkelijk bereikte mat, dezelfde eerste twee vervolgzetten na de zet en geen gevonden eigen mat bij de tweede keuze. Deze conservatieve regel mist ook mooie offers.
 
 ## Coach en training
 

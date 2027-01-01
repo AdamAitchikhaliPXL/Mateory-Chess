@@ -34,12 +34,18 @@ def chance(s, white):
     return 1 / (1 + exp(-max(-4000, min(4000, x)) / 250))
 
 
-def classify(before, after, white, forced, best):
+def classify(before, after, white, forced, best, equivalent=False):
     start, end = chance(before, white), chance(after, white)
     drop = max(0, start - end)
     loss = None
     if before["cp"] is not None and after["cp"] is not None:
         loss = max(0, (before["cp"] - after["cp"]) * (1 if white else -1))
+
+    if forced or best:
+        # Twee zoekacties kunnen afwijken, ook als je de beste zet speelde.
+        drop = 0
+        if loss is not None:
+            loss = 0
 
     missed = start == 1 and end != 1 and not best
     allowed = end == 0 and start != 0 and not best
@@ -52,6 +58,8 @@ def classify(before, after, white, forced, best):
         label = "Gemiste schaakmat"
     elif delayed:
         label = "Gemiste kans"
+    elif equivalent and not allowed and drop <= .03:
+        label = "Gelijkwaardig"
     elif allowed or drop >= .25:
         label = "Blunder"
     elif start >= .7 and end < .55:
@@ -65,7 +73,15 @@ def classify(before, after, white, forced, best):
     else:
         label = "Goede zet"
 
-    penalty = max(drop, .03 if delayed else 0, .12 if missed else 0, .25 if allowed else 0)
+    penalty = drop
+    if loss is not None:
+        penalty = max(drop, min(.06, loss / 5000))
+    if delayed:
+        penalty = max(penalty, .03)
+    if missed:
+        penalty = max(penalty, .12)
+    if allowed:
+        penalty = max(penalty, .25)
     accuracy = 100 if best or forced else round(100 * exp(-4 * penalty), 1)
     return dict(loss=loss, accuracy=accuracy, label=label, missedMate=missed,
                 delayedMate=delayed, allowedMate=allowed, drop=round(drop * 100, 2))
@@ -102,6 +118,8 @@ def explain(board, move, result, reply):
         parts.append("Dit was de enige legale zet.")
     elif move == best:
         parts.append("Dit is de eerste keuze van Stockfish.")
+    elif result["label"] == "Gelijkwaardig":
+        parts.append("Stockfish beoordeelt deze zet vrijwel even goed als de eerste keuze.")
     elif result["drop"] >= 5:
         parts.append(f"De geschatte score daalt met {result['drop']:.0f} procentpunten.")
 
@@ -114,7 +132,7 @@ def explain(board, move, result, reply):
     elif board.is_capture(move):
         parts.append(f"De gespeelde zet slaat een {NAMES[capture(board, move)]}.")
 
-    if reply and after.is_capture(reply):
+    if reply and after.is_en_passant(reply):
         piece = capture(after, reply)
         target = reply.to_square
         loose = not after.is_en_passant(reply) and not after.is_attacked_by(board.turn, target)

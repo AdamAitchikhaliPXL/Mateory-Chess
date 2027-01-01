@@ -74,7 +74,7 @@ class Jobs:
                 raise HTTPException(422, "Kleur niet herkend. Kies zelf wit of zwart.")
             white = matches[0]
         key = fingerprint(game)
-        job = Job(total=len(list(game.mainline_moves())) + 1)
+        job = Job(total=len(list(game.mainline_moves())))
         with self.lock, Session(self.engine) as session:
             if self.active:
                 raise HTTPException(409, "Er loopt al een analyse. Wacht tot die klaar is.")
