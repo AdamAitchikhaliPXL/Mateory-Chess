@@ -6,13 +6,13 @@ Onderzoek van de officiële documentatie tijdens de sessie van 1 januari 2027. E
 
 De zelfstandige build gebruikt alleen statische bestanden. Selecteer later als projectmap `web`, Node 24, installatie met `npm ci`, build met `npm run build:browser` en uitvoermap `dist-browser`. Laat de normale Windows-build in `dist` staan. De browserbuild kan lokaal getest worden met `node web/qa-browser.mjs` vanuit de projectmap. De test start en sluit een tijdelijke Vite-server zonder API-proxy.
 
-De huidige build bevat 44 bestanden. De grootste is stockfish-18-lite-single.wasm van 7.295.411 bytes, onder de [Pages-grens van 25 MiB](https://developers.cloudflare.com/pages/platform/limits/). SHA-256 van WASM is `A8FBC05EC6920B56D7485826DCB02C5FFD2826BCBF751CF973046F237A9096F1`. De npm-lockfile bepaalt de versie. De interface verwijst naar de [bron van 18.0.0](https://github.com/nmrugg/stockfish.js/tree/v18.0.0) en de meegeleverde GPLv3-tekst. Controleer het volledige bronpakket en netwerkbestand vóór verspreiding. Geen backend, API-sleutel of betaalde dienst vereist voor deze proef. Het is geen offline-installatie.
+De browserbuild bevat alleen statische bestanden. De grootste is stockfish-18-lite-single.wasm van 7.295.411 bytes, onder de [Pages-grens van 25 MiB](https://developers.cloudflare.com/pages/platform/limits/). SHA-256 van WASM is `A8FBC05EC6920B56D7485826DCB02C5FFD2826BCBF751CF973046F237A9096F1`. De npm-lockfile bepaalt de versie. De interface verwijst naar de [bron van 18.0.0](https://github.com/nmrugg/stockfish.js/tree/v18.0.0) en de meegeleverde GPLv3-tekst. Controleer het volledige bronpakket en netwerkbestand vóór verspreiding. Geen backend, API-sleutel of betaalde dienst vereist voor deze proef. Het is geen offline-installatie.
 
 | Lokale functie | Benodigd voor de volledige browsereditie |
 |---|---|
-| /api/health en /api/variation | Controleer de UCI-handshake op het toestel. Nu één variant voor de actuele stelling. Voeg MultiPV en diepte toe voor Review. |
-| /api/jobs met polling en annuleren | Zet volledige partijvalidatie, analyse per halfzet, tweede zoekactie, coach en classificatie over. Bewaar alleen voltooide resultaten. |
-| /api/games en verwijderen | IndexedDB voor partijen, duplicaatcontrole, analyses en verwijdering inclusief pogingen. Laad details pas bij openen. |
+| /api/health en /api/variation | Controleer de UCI-handshake op het toestel. Review en eigen varianten gebruiken nu maximaal drie kandidaten en diepte via WASM. |
+| /api/jobs met polling en annuleren | De browser analyseert alle halfzetten, controleert mat opnieuw en bewaart alleen volledige partijen. Vergelijk resterende tactische patronen en coachdetails. |
+| /api/games en verwijderen | IndexedDB bevat partijen, analyses en instellingen. Volgende stap is details pas bij openen laden en pogingen mee verwijderen. |
 | /api/attempts, /api/profile en /api/export.csv | Bewaar pogingen per partij en halfzet. Bereken leerplan, statistieken en veilige CSV lokaal. |
 | /api/chess/{username} | Test CORS en limieten vanaf de uiteindelijke oorsprong. Houd PGN als alternatief. Eventueel een begrensde proxy binnen Free na toestemming. |
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Bouwplan
 
-1. Splits alleen de toegang tot games, analyse en pogingen in lokale HTTP-functies en browserfuncties. Behoud de contracten uit web/src/types.ts. Laat beide op dezelfde fixtures draaien. Classificaties, parser, tactiekcontrole en trainingsregels uit Python hebben een browserimplementatie nodig.
+1. Splits alleen de toegang tot games, analyse en pogingen in lokale HTTP-functies en browserfuncties. Behoud de contracten uit web/src/types.ts. Laat beide op dezelfde fixtures draaien. De browser heeft eigen classificaties en PGN-invoer. Trainingsregels en overige tactische controles blijven open.
 2. Gebruik de [Stockfish.js-browserport](https://github.com/nmrugg/stockfish.js/blob/master/README.md). De proef gebruikt 18.0.0 lite-single. De volledige single-threaded versie van circa 94 MB past als één bestand niet op Pages. Lite is minder sterk. Leg de exacte release, checksum, netwerken en versie bij iedere analyse vast.
 3. Laad de bij elkaar horende JS en WASM vanaf dezelfde oorsprong. Gebruik application/wasm. Start via [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) en stuur UCI, isready, position en go met een beperkt budget. Eén analyse tegelijk, annuleren via stop en bij vastlopen terminate. Gebruik lage hash, test op zuinige toestellen. Voor multithreading zijn [SharedArrayBuffer en cross-origin isolation](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer) aandachtspunten. Begin zonder threads.
 4. Gebruik [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) voor PGN en evaluaties. Cache enginebestanden per versie, wis oude cache pas na een succesvolle update. De browser kan data opruimen. Bied export en herstel aan vóór een domeinwissel, want iedere oorsprong heeft eigen opslag.

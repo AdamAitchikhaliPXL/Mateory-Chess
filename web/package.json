@@ -5,6 +5,7 @@
   "scripts": {
     "build": "vue-tsc --noEmit && vite build",
     "build:browser": "vue-tsc --noEmit && vite build --mode browser --outDir dist-browser",
+    "preview:browser": "vite preview --mode browser --outDir dist-browser --host 127.0.0.1 --port 4174 --strictPort",
     "dev": "vite"
   },
   "dependencies": {

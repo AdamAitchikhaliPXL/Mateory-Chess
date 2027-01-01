@@ -27,12 +27,20 @@ De uitvoeringsoptie geldt alleen voor het gestarte PowerShell-proces. De stopopd
 
 Open **Nieuwe partij → Browseranalyse** of [het analysebord](http://127.0.0.1:8765/#/browser). Speel zetten of plak een PGN. Stap met de pijlen door de partij. Een nieuwe zet vervangt het vervolg in dit scherm. Stockfish 18 Lite rekent in een Web Worker per stelling met 500 ms zoektijd. De score geldt voor wit. De browser bewaart de partij niet. De gewone import blijft de lokale Python-versie met Stockfish 19 en SQLite gebruiken.
 
-Voor een losse lokale proef zonder API gebruik je vanuit de projectmap na installatie:
+### Zelfstandige Game Review zonder Python
+
+Voer deze opdrachten uit vanuit de projectmap na installatie van de webpakketten.
 
 ```powershell
 npm.cmd --prefix web run build:browser
-node web/qa-browser.mjs
+npm.cmd --prefix web run preview:browser
 ```
+
+Open [de browsereditie](http://127.0.0.1:4174/). Plak een afgelopen PGN of kies een bestand. Selecteer kleur en profiel en kies **Analyse starten**. **PGN laden** is alleen bedoeld voor het oefenbord. De volledige analyse opent automatisch in Game Review. Met de pijltoetsen volg je de partij. Klik een kandidaat aan of speel zelf een variant. Via Browseranalyse kom je terug bij je opgeslagen partijen.
+
+IndexedDB bewaart partijen met hun analyse en instellingen per browserprofiel en oorsprong. Gebruik hetzelfde adres en dezelfde poort. Het wissen van sitegegevens verwijdert ook je partijen. Bewaar originele PGN's apart. Een nieuwe analyse met dezelfde spelers, datum, uitslag, tijdcontrole, UTC-tijd, beginstelling en zetten vervangt de vorige na voltooiing. Annuleren bewaart het oude resultaat.
+
+Voor de vergelijking voer je vanuit de projectmap `.venv/Scripts/python compare_browser.py` en daarna `node web/qa-browser.mjs` uit. De referentie komt in data/browser-reference.json. Zonder dat bestand draait uitsluitend de browsertest. De test gebruikt een tijdelijk Firefox-profiel en een aparte poort.
 
 [Stockfish.js 18.0.0](https://github.com/nmrugg/stockfish.js/tree/v18.0.0) valt onder [GPLv3](web/public/stockfish-license.txt). Zie de [DEV-controle](docs/CLOUDFLARE_DEPLOYMENT.md) voor de beperkingen van deze build.
 

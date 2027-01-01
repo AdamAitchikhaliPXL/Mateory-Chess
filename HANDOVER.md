@@ -1,3 +1,27 @@
+# Overdracht · ontwikkelronde 4A · 1 januari 2027
+
+Werkmap C:/dev/mateory-chess. Werk op feat/analyse-verbeteren vanaf 2c25b6d. Controleer git status -sb en git log -5 --oneline. Alleen Nederlandse commits, geen merge of deployment, geen stageprojecten, €0. Geen betrouwbare vijf-uursmeter zichtbaar. Herstelpunten 7efa04a, d11aab7 en fc69b1b.
+
+## Nu beschikbaar
+
+- De Python-versie op http://127.0.0.1:8765 blijft werken met SQLite en native Stockfish 19. De lokale route /#/browser is het losse oefenbord. De Python-backend en persoonlijke database zijn niet gewijzigd.
+- Open de zelfstandige versie op http://127.0.0.1:4174/ voor volledige Game Review. Start na een herstart met npm.cmd --prefix web run preview:browser na de browserbuild. Houd de oorsprong gelijk voor toegang tot dezelfde IndexedDB. De preview draait alleen op loopback zonder API-proxy.
+- BrowserAnalysis.vue en FullAnalysis.vue onderscheiden het oefenbord en Analyse starten. Kies wit (standaard), zwart of automatisch via de gebruikersnaam. De analyse gebruikt de PGN in het tekstvak. Zelf gespeelde bordvarianten wijzigen die tekst niet.
+- stockfish.ts bestuurt één Stockfish 18 Lite-worker per partij met UCI, maximaal drie kandidaten en hercontrole bij mat. Bij afgebroken MultiPV-uitvoer blijven exacte scores per zet beschikbaar. Een ontbrekende score bij bestmove krijgt één nieuwe zoekactie. gameAnalysis.ts berekent verlies, labels, nauwkeurigheid, materiaal, offers, mat en coach.
+- storage.ts gebruikt IndexedDB mateory versie 1. games bevat PGN en evaluaties samen, settings bevat profiel en voorkeuren. Alleen voltooide resultaten vervangen een bestaande partij. Review.vue gebruikt dezelfde interface met WASM voor eigen varianten. Geen gegevensoverdracht tussen Python en IndexedDB.
+
+## Eindcontrole
+
+- .venv/Scripts/python -m pytest -q gaf 40 geslaagd met één bestaande Starlette-waarschuwing over httpx. npm.cmd --prefix web run build en npm.cmd --prefix web run build:browser geslaagd inclusief vue-tsc. .venv/Scripts/python qa.py geslaagd op vijf schermmaten in Firefox zonder onverwachte fouten.
+- .venv/Scripts/python compare_browser.py maakt data/browser-reference.json zonder database. node web/qa-browser.mjs gebruikt dat bestand indien aanwezig. Firefox zonder API-verzoeken test invoer, afbreken, vervanging, verwijderen, thema na herladen, review, kandidaten, varianten, dameoffer, mat voor beide kleuren en beide voorbeeldpartijen. Alle berekende kandidaatvarianten legaal nagespeeld.
+- Laatste vergelijking met 50 ms per stelling voor beide engines. Repetition gaf 101/101 gelijke FEN, 64 gelijke beste zetten, 73 gelijke labels en 25/26 gelijke matmeldingen. Timeout gaf 63/63, 47, 46 en 8/8. Mat telt na elke halfzet waar minstens één engine mat zag en vereist dezelfde winnaar en afstand. Verschillen per run zijn normaal door tijdgestuurd zoeken en de andere engineversie. Geen garantie op identieke coachteksten of engine-uitkomsten.
+
+## Voor 4B
+
+Vergelijk meer tactische patronen zoals vorken, penningen en ontdekte aanvallen, verfijn coach en PGN-randgevallen. Voeg training, pogingen en statistieken toe als die binnen de volgende opdracht vallen. De browser leest nu alle analyses in. Voor grote bibliotheken zijn apart laden van details en export/herstel wenselijk. Sitegegevens wissen verwijdert IndexedDB. Geen synchronisatie, Chess.com-import of deployment in 4A. Firefox is getest via emulatie, andere browsers en fysieke toestellen nog niet.
+
+---
+
 # Overdracht · derde ontwikkelronde · 1 januari 2027
 
 Werkmap C:/dev/mateory-chess. Blijf op feat/analyse-verbeteren. Beginpunt 0f786a0. Controleer git status -sb en git log -3 --oneline. Alleen Nederlandse commits, geen merge, geen deployment, geen Cloudflare-account, geen stageprojecten, €0. Stop bij 10% resterende vijf-uurscapaciteit indien zichtbaar.
