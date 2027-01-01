@@ -535,10 +535,10 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
   justify-content: flex-end;
   padding-left: 9px;
 }
+.captured:not(:empty) { background: #85928d; border-radius: 4px; padding-right: 2px; }
 .captured img {
   width: 20px;
-  background: #85928d;
-  border-radius: 4px;
+
   margin-left: -9px;
   filter: drop-shadow(0 0 1px #fff8);
 }

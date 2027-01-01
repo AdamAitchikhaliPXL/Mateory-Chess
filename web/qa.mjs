@@ -1,8 +1,9 @@
-// Use a clean, dedicated SQLite file. Run from repository root.
+﻿// Use a clean, dedicated SQLite file. Run from repository root.
 import { firefox } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const root = 'http://127.0.0.1:8765'
+assert.ok(Number(process.argv[2]) > 0, 'Run python qa.py')
+const root = 'http://127.0.0.1:' + Number(process.argv[2])
 const browser = await firefox.launch()
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 const errors = []
@@ -51,7 +52,16 @@ try {
   const games = await (await page.request.get(root + '/api/games')).json()
   const game = games.find((g) => g.headers.Black === 'jack-is-him-at')
   assert.ok(game)
-  fs.writeFileSync('data/report.json', JSON.stringify(games))
+  assert.equal(games.length,2)
+  await nav('import', 'textarea')
+  await page.fill('textarea', game.pgn)
+  await click('Analyse starten')
+  await page.getByText('Opgeslagen analyse').waitFor()
+  await nav('import?id='+game.id,'textarea')
+  await click('Diep')
+  await click('Analyse vervangen')
+  await click('Annuleren')
+  await page.getByText('Analyse geannuleerd.').waitFor()
   await nav('history', '.entry')
   await page.fill('input[placeholder*="Zoek"]', 'Ileryy')
   assert.equal(await page.locator('.entry').count(), 1)
@@ -72,9 +82,7 @@ try {
   await page.locator('[data-square=c2]').click()
   await page.getByText('Eigen variant').waitFor()
   await click('Terug naar de partij')
-  await page.route('**/api/attempts', (route) =>
-    route.request().method() === 'POST' ? route.fulfill({ json: {} }) : route.continue(),
-  )
+
   await nav('training?category=Mat%20in%202', '[data-square]')
   await click('Hint')
   await shot('training')
@@ -88,6 +96,8 @@ try {
     await page.locator('[data-square=' + move.slice(2, 4) + ']').click()
   }
   await page.getByText('Goed gevonden!').waitFor()
+  await page.getByText(/1 geslaagd in 1 poging/).waitFor()
+  assert.deepEqual(await (await page.request.get(root + '/api/attempts')).json(),[{game:id,ply,correct:true}])
   for (const [width, height] of [
     [1920, 1080],
     [1366, 768],
@@ -108,9 +118,14 @@ try {
       await shot(name + '-' + width)
     }
   }
+  await nav('history','.entry')
+  page.once('dialog',dialog=>dialog.accept())
+  await page.locator('[title=Verwijderen]').first().click()
+  await page.waitForFunction(()=>document.querySelectorAll('.entry').length===1)
   console.log('errors', errors)
   assert.deepEqual(errors, [])
 } finally {
   console.log(page.url(), errors)
   await browser.close()
 }
+

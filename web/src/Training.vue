@@ -115,7 +115,7 @@ function move(uci: string) {
   <h1>Training</h1>
   <p>
     {{ all.filter(solved).length }} van {{ all.length }} opgelost ·
-    {{ history.filter((a) => a.correct).length }} geslaagd in {{ history.length }} pogingen
+    {{ history.filter((a) => a.correct).length }} geslaagd in {{ history.length }} {{ history.length === 1 ? "poging" : "pogingen" }}
   </p>
   <p role="alert" v-if="error">{{ error }}</p>
   <div v-if="all.length" class="columns">
