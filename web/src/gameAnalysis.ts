@@ -68,6 +68,47 @@ function material(board: Chess) {
   return { balance, heavy };
 }
 
+// Controleer een eventueel offer op een kopie. De gespeelde partij blijft intact.
+function checkCapture(row: Move, move: Played, next: Position, initial: number) {
+  const replies = next.lines[0]?.pv;
+  if (!replies?.length) return;
+  const test = new Chess(row.fen);
+  const reply = test.move(replies[0]);
+  if (!reply.captured || reply.isEnPassant()) return;
+  const defended = test.moves({ verbose: true }).some((m) => m.to === reply.to);
+  row.pattern = defended ? 'Gedekt doel' : 'Ongedekt doel';
+  row.marks = [reply.to, reply.from];
+  row.detail =
+    'Het stuk op ' +
+    reply.from +
+    ' kan slaan op ' +
+    reply.to +
+    '. ' +
+    (defended ? 'Terugslaan is mogelijk.' : 'Je kunt niet terugslaan.');
+  const sign = row.white ? 1 : -1;
+  const cost = sign * (initial - material(test).balance);
+  if (replies[1]) test.move(replies[1]);
+  row.lost = Math.max(0, sign * (initial - material(test).balance));
+  if (row.lost)
+    row.detail += ' In dit korte vervolg verlies je netto ' + row.lost + ' materiaalpunten.';
+  if (reply.to !== move.to || !replies[1]) return;
+  row.offer = Math.max(0, Math.min(cost, row.lost));
+  if (row.offer < 2 || !row.verified || row.san !== row.best || !row.lines || row.lines.length < 2)
+    return;
+  const winner = row.white ? 'white' : 'black';
+  if (row.before.winner !== winner || row.after.winner !== winner) return;
+  if (row.lines.slice(1).some((line) => line.score.winner === winner)) return;
+  const distance = Math.abs(row.before.mate!);
+  if (row.pv.length !== 2 * distance - 1 || Math.abs(row.after.mate!) !== distance - 1) return;
+  if (row.pv[1] !== replies[0] || row.pv[2] !== replies[1]) return;
+  for (const step of row.pv.slice(3)) test.move(step);
+  if (test.isCheckmate()) {
+    row.label = 'Briljant';
+    row.detail =
+      'Het materiaaloffer leidt tot mat. De andere berekende zetten tonen geen mat voor jou.';
+  }
+}
+
 function explain(row: Move, board: Chess) {
   if (board.isCheckmate()) {
     row.pattern = 'Schaakmat';
@@ -156,12 +197,9 @@ export async function analyseGame(
   for (const step of moves) {
     if (!previous.lines.length) throw Error('Er staan zetten na het einde van de partij.');
     const forced = board.moves().length === 1;
+    const initial = material(board);
     const phase =
-      material(board).heavy <= 20
-        ? 'Eindspel'
-        : board.moveNumber() <= 10
-          ? 'Opening'
-          : 'Middenspel';
+      initial.heavy <= 20 ? 'Eindspel' : board.moveNumber() <= 10 ? 'Opening' : 'Middenspel';
     const move = board.move(step.lan);
     played.push(move.lan);
     const position = 'fen ' + game.initial + ' moves ' + played.join(' ');
@@ -192,6 +230,7 @@ export async function analyseGame(
     const clock = comments.get(row.fen)?.match(/%clk (\d+):(\d+):([\d.]+)/);
     if (clock) row.clock = Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
     row.coach = explain(row, board);
+    checkCapture(row, move, next, initial.balance);
     game.moves.push(row);
     progress(played.length, moves.length);
     previous = next;

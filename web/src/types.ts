@@ -55,7 +55,7 @@ const defaults = {
   username: import.meta.env.MODE === 'browser' ? '' : 'chikhalii',
   language: 'nl',
   sync: false,
-  color: 'auto',
+  color: import.meta.env.MODE === 'browser' ? 'white' : 'auto',
   ms: 150,
   board: 'green' as 'green' | 'blue' | 'brown',
   pieces: 'classic' as 'classic' | 'modern',

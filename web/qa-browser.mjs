@@ -59,6 +59,16 @@ try {
   };
   await page.reload();
   await click('Nederlands');
+  const fits = async () =>
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await fits();
+  await page.goto(server.resolvedUrls.local[0] + '#/settings');
+  await page.locator('input[type=checkbox]').first().check();
+  await page.waitForSelector('html.light');
+  await page.reload();
+  await page.waitForSelector('html.light');
+  await page.locator('input[type=checkbox]').first().uncheck();
+  await home();
   await page.locator('fieldset select').selectOption('white');
   await click('Snel');
   await page.fill('textarea', 'ongeldig');
@@ -73,6 +83,7 @@ try {
   assert.equal(first.moves[2].allowedMate, true);
   await page.reload();
   await page.waitForSelector('.moves');
+  await fits();
   await click('Overzicht');
   await page.locator('.summary').waitFor();
   await home();
@@ -87,6 +98,20 @@ try {
   await click('Annuleren');
   await page.getByText('Analyse geannuleerd.').waitFor();
   assert.equal((await saved()).length, 1);
+  await page.fill(
+    'textarea',
+    '[SetUp "1"]\n[FEN "5r1k/6pp/7N/3Q4/8/8/8/K7 w - - 0 1"]\n\n1. Qg8+ Rxg8 2. Nf7# 1-0',
+  );
+  await page.locator('fieldset select').selectOption('black');
+  await start();
+  const sacrifice = (await saved()).at(-1);
+  assert.equal(sacrifice.white, false);
+  assert.equal(sacrifice.moves[0].before.mate, 2);
+  assert.equal(sacrifice.moves[0].offer, 9);
+  assert.equal(sacrifice.moves[2].after.winner, 'white');
+  assert.equal(await page.locator('[data-square]').first().getAttribute('data-square'), 'h1');
+  await home();
+  await page.locator('fieldset select').selectOption('white');
   await page.setViewportSize({ width: 1366, height: 768 });
   const reference = fs.existsSync('data/browser-reference.json')
     ? JSON.parse(fs.readFileSync('data/browser-reference.json', 'utf8'))
@@ -158,8 +183,8 @@ try {
   await home();
   page.once('dialog', (dialog) => dialog.accept());
   await click('Verwijderen');
-  await page.waitForFunction(() => document.querySelectorAll('.saved').length === 2);
-  assert.equal((await saved()).length, 2);
+  await page.waitForFunction(() => document.querySelectorAll('.saved').length === 3);
+  assert.equal((await saved()).length, 3);
   assert.deepEqual(errors, []);
   console.log('WASM OK');
 } finally {
