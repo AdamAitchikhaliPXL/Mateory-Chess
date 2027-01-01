@@ -7,7 +7,8 @@ from sqlalchemy import (JSON, ForeignKey, ForeignKeyConstraint, create_engine,
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
 
-from .pgn import opening
+from .openings import headers
+from .pgn import fingerprint, parse_game
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
@@ -106,6 +107,24 @@ def find(session: Session, key: str):
     return session.scalar(select(Game).where(Game.fingerprint == key))
 
 
+def resolve_key(session, parsed):
+    key = fingerprint(parsed)
+    if find(session, key):
+        return key
+    # Een handmatige PGN bevat vaak geen starttijd, het maandarchief wel.
+    h = parsed.headers
+    without_time = fingerprint(parsed, ignore_time=True)
+    query = select(Game).where(Game.headers["Date"].as_string() == h["Date"])
+    for game in session.scalars(query):
+        if game.headers.get("UTCTime") and h.get("UTCTime"):
+            continue
+        if any(game.headers[side].casefold() != h[side].casefold() for side in ("White", "Black")):
+            continue
+        if fingerprint(parse_game(game.pgn), ignore_time=True) == without_time:
+            return game.fingerprint
+    return key
+
+
 def save(engine, key, parsed, request, white, moves) -> int:
     if len(moves) != len(list(parsed.mainline_moves())):
         raise ValueError("Onvolledige analyse.")
@@ -117,10 +136,12 @@ def save(engine, key, parsed, request, white, moves) -> int:
         fresh = game is None
         if fresh:
             game = Game(profile_id=1, fingerprint=key, pgn=request.pgn, white=white,
-                        headers={**parsed.headers, "Opening": opening(parsed)},
+                        headers=headers(parsed),
                         initial=parsed.board().fen())
             session.add(game)
             session.flush()
+        else:
+            game.headers = headers(parsed)
         game.white = white
         gid = game.id
         if fresh:

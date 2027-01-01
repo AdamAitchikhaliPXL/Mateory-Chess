@@ -133,11 +133,7 @@ def explain(board, move, result, reply):
         parts.append(f"De gespeelde zet slaat een {NAMES[capture(board, move)]}.")
 
     if reply and after.is_en_passant(reply):
-        piece = capture(after, reply)
-        target = reply.to_square
-        loose = not after.is_en_passant(reply) and not after.is_attacked_by(board.turn, target)
-        parts.append(f"Met {after.san(reply)} kan de tegenstander een "
-                     f"{'ongedekte ' if loose else ''}{NAMES[piece]} slaan.")
+        parts.append(f"Met {after.san(reply)} kan de tegenstander en passant slaan.")
     elif reply and after.gives_check(reply):
         parts.append(f"Met {after.san(reply)} kan de tegenstander schaak geven.")
 

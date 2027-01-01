@@ -1,4 +1,3 @@
-
 .review {
   --size: clamp(470px, calc(100dvh - 260px), 750px);
   display: grid;
@@ -69,7 +68,11 @@
   justify-content: flex-end;
   padding-left: 9px;
 }
-.captured:not(:empty) { background: #85928d; border-radius: 4px; padding-right: 2px; }
+.captured:not(:empty) {
+  background: #85928d;
+  border-radius: 4px;
+  padding-right: 2px;
+}
 .captured img {
   width: 20px;
 
@@ -444,7 +447,48 @@
   }
 }
 
-.choices{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
-.choices button{font-size:13px;padding:5px 8px;gap:5px}
-.insight{max-height:300px}
-@media(max-width:870px){.insight{max-height:none}.choices button{padding:5px;font-size:12px}}
+.choices {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.choices button {
+  font-size: 13px;
+  padding: 5px 8px;
+  gap: 5px;
+}
+.insight {
+  max-height: 300px;
+}
+@media (max-width: 870px) {
+  .insight {
+    max-height: none;
+  }
+  .choices button {
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .player {
+    height: 34px;
+  }
+  .analysis {
+    margin-top: 8px;
+  }
+  .insight {
+    padding: 8px 10px;
+  }
+  .review p {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+  .choices {
+    margin: 6px 0;
+  }
+  .choices button {
+    font-size: 11px;
+  }
+}

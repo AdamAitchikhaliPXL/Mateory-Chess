@@ -123,8 +123,8 @@ def cancel(job_id: str):
 
 
 @app.get("/api/chess/{username}")
-def chess_games(username: str):
-    return recent(username)
+def chess_games(username: str, month: str = ""):
+    return recent(username, month)
 
 
 class Attempt(BaseModel):

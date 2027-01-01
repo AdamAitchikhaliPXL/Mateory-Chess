@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import database
-from .pgn import MAX_BYTES, parse_game, fingerprint
+from .pgn import MAX_BYTES, parse_game
 
 
 class ImportRequest(BaseModel):
@@ -73,11 +73,11 @@ class Jobs:
             if not name or sum(matches) != 1:
                 raise HTTPException(422, "Kleur niet herkend. Kies zelf wit of zwart.")
             white = matches[0]
-        key = fingerprint(game)
         job = Job(total=len(list(game.mainline_moves())))
         with self.lock, Session(self.engine) as session:
             if self.active:
                 raise HTTPException(409, "Er loopt al een analyse. Wacht tot die klaar is.")
+            key = database.resolve_key(session, game)
             existing = database.find(session, key)
             if existing and not request.force:
                 if existing.white != white:

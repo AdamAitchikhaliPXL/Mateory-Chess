@@ -36,23 +36,34 @@ def fetch(client, url, key):
         return items
 
 
-def recent(username: str):
+def recent(username: str, month: str = ""):
     global _next_request
     username = username.lower()
     if not re.fullmatch(USERNAME, username):
         raise HTTPException(422, "Ongeldige Chess.com-gebruikersnaam.")
+    if month and month != "index" and not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month):
+        raise HTTPException(422, "Kies een geldige maand.")
+    key = (username, month)
     with _serial:
         now = time.monotonic()
-        if username in _cache and now - _cache[username][0] < 300:
-            return _cache[username][1]
+        if key in _cache and now - _cache[key][0] < 300:
+            return _cache[key][1]
         if now < _next_request:
             raise HTTPException(429, "Wacht even voor je opnieuw zoekt.")
         _next_request = now + 2
         prefix = BASE + username + "/games/"
         try:
             with httpx.Client(timeout=12, headers={"User-Agent": UA}, follow_redirects=False) as client:
-                archives = fetch(client, prefix + "archives", "archives")
+                if month and month != "index":
+                    archives = [prefix + month.replace("-", "/")]
+                else:
+                    archives = fetch(client, prefix + "archives", "archives")
                 result = []
+                if month == "index":
+                    for url in reversed(archives):
+                        if re.fullmatch(re.escape(prefix) + r"[0-9]{4}/[0-9]{2}", url.lower()):
+                            result.append(url[-7:].replace("/", "-"))
+                    archives = []
                 for archive in reversed(archives[-2:]):
                     # Never follow arbitrary links returned by a third party.
                     if not re.fullmatch(re.escape(prefix) + r"[0-9]{4}/[0-9]{2}", archive.lower()):
@@ -65,14 +76,14 @@ def recent(username: str):
                             continue
                         result.append(dict(pgn=pgn, white=game["white"]["username"],
                                            black=game["black"]["username"], url=game["url"]))
-                        if len(result) == 50:
+                        if not month and len(result) == 50:
                             break
                     if result:
                         break
         except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError) as error:
             raise HTTPException(502, "Chess.com is niet bereikbaar of gaf een ongeldig antwoord.") from error
-        if len(_cache) >= 8:
+        if len(_cache) >= 4:
             del _cache[next(iter(_cache))]
-        _cache[username] = (now, result)
+        _cache[key] = (now, result)
         return result
 

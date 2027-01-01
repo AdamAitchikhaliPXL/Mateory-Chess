@@ -36,3 +36,24 @@ def test_three_lines():
             board.push_uci(uci)
     assert equal_scores(dict(mate=None, cp=-40), dict(mate=None, cp=-20))
     assert not equal_scores(dict(mate=2), dict(mate=3))
+
+
+def test_queen_sacrifice_and_smothered_mate():
+    from src.pgn import parse_game
+    from src.analysis import analyze
+    game = parse_game('[FEN "5r1k/6pp/7N/3Q4/8/8/8/K7 w - - 0 1"]\n1.Qg8+ Rxg8 2.Nf7# 1-0')
+    rows = analyze(game, 100, lambda *_: None, lambda: False)
+    assert rows[0]["offer"] == 9
+    assert rows[0]["verified"] and rows[0]["before"]["mate"] == 2
+    assert "Stikmat" in rows[-1]["detail"]
+
+
+def test_opening_and_safe_csv():
+    from src.openings import headers
+    from src.pgn import parse_game
+    from src.insights import csv_text
+    assert headers(parse_game("1.e4 c5 1-0"))["ECO"] == "B20"
+    game = dict(id=1, white=True, headers=dict(Date="?", Black="=1+2",Result="1-0"),
+                moves=[dict(white=True, san="e4", phase="Opening", accuracy=92, loss=5,
+                            label="Goed", puzzle=None, missedMate=False)])
+    assert "'=1+2" in csv_text([game])

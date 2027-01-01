@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {tr} from './i18n';
+import { tr } from './i18n';
 import { ref, computed, watch } from 'vue';
 import { Chess } from 'chess.js';
 import { Lightbulb, RotateCcw, ArrowRight } from '@lucide/vue';
@@ -13,13 +13,13 @@ const history = ref<Attempt[]>([]);
 const error = ref('');
 const category = ref(String(useRoute().query.category || 'Alle'));
 const index = ref(0);
-const all = computed(()=>{
-  const tasks=[];
-  for(const g of games.value){
-    for(const [i,m] of g.moves.entries()){
-      if(m.white!==g.white || !m.puzzle || !m.puzzlePv?.length)continue;
-      const fen=g.moves[i-1]?.fen || g.initial;
-      tasks.push({g,ply:i+1,fen,cat:m.puzzle,pv:m.puzzlePv,lines:m.lines});
+const all = computed(() => {
+  const tasks = [];
+  for (const g of games.value) {
+    for (const [i, m] of g.moves.entries()) {
+      if (m.white !== g.white || !m.puzzle || !m.puzzlePv?.length) continue;
+      const fen = g.moves[i - 1]?.fen || g.initial;
+      tasks.push({ g, ply: i + 1, fen, cat: m.puzzle, pv: m.puzzlePv, lines: m.lines });
     }
   }
   return tasks;
@@ -89,14 +89,14 @@ function move(uci: string) {
   const b = new Chess(fen.value);
   let pv = solution.value;
   b.move(uci);
-  if(step.value===0 && uci!==pv[0]){
-    const match=task.value.lines?.find(c=>c.equal && c.pv[0]===uci);
-    if(match){
-      const candidate=match.pv.slice(0,pv.length);
-      const test=new Chess(task.value.fen);
-      for(const m of candidate)test.move(m);
-      if(!task.value.cat.startsWith('Mat in') || test.isCheckmate()){
-        pv=alternative.value=candidate;
+  if (step.value === 0 && uci !== pv[0]) {
+    const match = task.value.lines?.find((c) => c.equal && c.pv[0] === uci);
+    if (match) {
+      const candidate = match.pv.slice(0, pv.length);
+      const test = new Chess(task.value.fen);
+      for (const m of candidate) test.move(m);
+      if (!task.value.cat.startsWith('Mat in') || test.isCheckmate()) {
+        pv = alternative.value = candidate;
       }
     }
   }
@@ -126,13 +126,16 @@ function move(uci: string) {
 }
 </script>
 <template>
-  <h1> {{ tr('Training') }} </h1>
-  <p v-if="settings.language==='en'">{{all.filter(solved).length}} of {{all.length}} solved · {{history.length}} attempts</p>
+  <h1>{{ tr('Training') }}</h1>
+  <p v-if="settings.language === 'en'">
+    {{ all.filter(solved).length }} of {{ all.length }} solved · {{ history.length }} attempts
+  </p>
   <p v-else>
     {{ all.filter(solved).length }} van {{ all.length }} opgelost ·
-    {{ history.filter((a) => a.correct).length }} geslaagd in {{ history.length }} {{ history.length === 1 ? "poging" : "pogingen" }}
+    {{ history.filter((a) => a.correct).length }} geslaagd in {{ history.length }}
+    {{ history.length === 1 ? 'poging' : 'pogingen' }}
   </p>
-  <p role="alert" v-if="error">{{ error }}</p>
+  <p role="alert" v-if="error">{{ tr(error) }}</p>
   <div v-if="all.length" class="columns">
     <Board
       v-if="task"
@@ -144,8 +147,9 @@ function move(uci: string) {
       @move="move"
     />
     <section class="panel stack">
-      <label
-        > {{ tr('Categorie') }} <select v-model="category">
+      <label>
+        {{ tr('Categorie') }}
+        <select v-model="category">
           <option v-for="c in categories" :value="c">{{ tr(c) }}</option>
         </select></label
       >
@@ -156,8 +160,11 @@ function move(uci: string) {
         >
         <h2>{{ tr(task.cat) }}</h2>
         <p>
-          <template v-if="finished"> {{ tr('Oefening afgerond.') }} </template
-          ><template v-else-if="settings.language==='en'">{{task.g.white?'White':'Black'}} to move against {{opponent(task.g)}}. Find the best continuation.</template><template v-else
+          <template v-if="finished"> {{ tr('Oefening afgerond.') }} </template><template
+            v-else-if="settings.language === 'en'"
+            >{{ task.g.white ? 'White' : 'Black' }} to move against {{ opponent(task.g) }}. Find the
+            best continuation.</template
+          ><template v-else
             >{{ task.g.white ? 'Wit' : 'Zwart' }} aan zet tegen {{ opponent(task.g) }}. Vind
             {{ task.cat.startsWith('Mat in') ? 'de matroute' : 'de beste zet' }}.</template
           >
@@ -169,20 +176,21 @@ function move(uci: string) {
         </p>
         <div v-else class="row">
           <button @click="hint = true"><Lightbulb />Hint</button
-          ><button @click="shown = true"> {{ tr('Oplossing') }} </button>
+          ><button @click="shown = true">{{ tr('Oplossing') }}</button>
         </div>
-        <button @click="reset"><RotateCcw /> {{ tr('Opnieuw') }} </button>
+        <button @click="reset"><RotateCcw /> {{ tr('Opnieuw') }}</button>
         <button
           class="primary"
           @click="
             index = (index + 1) % puzzles.length;
             reset();
           "
-        > {{ tr('Volgende puzzel') }} <ArrowRight />
-        </button>
-        <RouterLink :to="'/review/' + task.g.id + '?ply=' + task.ply"
-          > {{ tr('Bekijk de gespeelde zet') }} </RouterLink
         >
+          {{ tr('Volgende puzzel') }} <ArrowRight />
+        </button>
+        <RouterLink :to="'/review/' + task.g.id + '?ply=' + task.ply">
+          {{ tr('Bekijk de gespeelde zet') }}
+        </RouterLink>
       </template>
     </section>
   </div>

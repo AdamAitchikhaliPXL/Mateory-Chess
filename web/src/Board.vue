@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {tr} from './i18n';
+import { tr } from './i18n';
 import { computed, ref, watch } from 'vue';
 import { Chess, SQUARES, type Square } from 'chess.js';
 import { settings } from './types';
@@ -12,9 +12,9 @@ const props = defineProps<{
   arrow?: string;
   hint?: string;
   locked?: boolean;
-  marks?:string[];
-  badge?:string;
-  tone?:string;
+  marks?: string[];
+  badge?: string;
+  tone?: string;
 }>();
 const emit = defineEmits<{ move: [uci: string] }>();
 const position = computed(() => new Chess(props.fen));
@@ -40,7 +40,9 @@ const cells = computed(() => {
   return squares.value.map((square, i) => {
     const piece = board.get(square);
     const playable = !props.locked && piece?.color === board.turn();
-    const title = piece ? (piece.color === 'w' ? 'Wit' : 'Zwart') + ' ' + names[piece.type] : '';
+    const title = piece
+      ? tr(piece.color === 'w' ? 'Wit' : 'Zwart') + ' ' + tr(names[piece.type])
+      : '';
     return {
       square,
       playable,
@@ -136,7 +138,7 @@ const travel = computed(() => {
     class="chess"
     :class="settings.board"
     role="group"
-    aria-label="Schaakbord"
+    :aria-label="tr('Schaakbord')"
     @keydown.esc="reset"
     @pointermove="movePointer"
     @pointercancel="reset"
@@ -156,8 +158,13 @@ const travel = computed(() => {
       @pointerup="release"
       @click="(!$event.detail || !dragged) && choose(c.square)"
     >
-      <b v-if="badge && last?.slice(2,4)===c.square" class="badge" :style="{background:tone}">{{badge}}</b>
-        <span v-if="i % 8 === 0" class="rank">{{ c.square[1] }}</span>
+      <b
+        v-if="badge && last?.slice(2, 4) === c.square"
+        class="badge"
+        :style="{ background: tone }"
+        >{{ badge }}</b
+      >
+      <span v-if="i % 8 === 0" class="rank">{{ c.square[1] }}</span>
       <span v-if="i >= 56" class="file">{{ c.square[0] }}</span>
       <img
         v-if="c.image"
@@ -190,11 +197,11 @@ const travel = computed(() => {
         />
       </g>
     </svg>
-    <div v-if="promotion" class="promotion" role="dialog" aria-label="Promotie">
+    <div v-if="promotion" class="promotion" role="dialog" :aria-label="tr('Promotie')">
       <button
         v-for="type in ['q', 'r', 'b', 'n'] as const"
         :key="type"
-        :aria-label="names[type]"
+        :aria-label="tr(names[type])"
         @click="submit(promotion + type)"
       >
         <img
@@ -202,7 +209,7 @@ const travel = computed(() => {
           alt=""
         />
       </button>
-      <button @click="reset"> {{ tr('Annuleren') }} </button>
+      <button @click="reset">{{ tr('Annuleren') }}</button>
     </div>
     <Teleport to="body">
       <img
@@ -217,8 +224,25 @@ const travel = computed(() => {
 </template>
 
 <style scoped>
-.badge{position:absolute;top:1%;right:1%;z-index:2;border-radius:50%;width:40%;height:40%;display:grid;place-items:center;font-size:clamp(10px,2.4cqw,18px);font-weight:800;color:#101619;pointer-events:none}
-.chess .cell.marked{outline:3px solid #e78c43;outline-offset:-3px}
+.badge {
+  position: absolute;
+  top: 1%;
+  right: 1%;
+  z-index: 2;
+  border-radius: 50%;
+  width: 40%;
+  height: 40%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(10px, 2.4cqw, 18px);
+  font-weight: 800;
+  color: #101619;
+  pointer-events: none;
+}
+.chess .cell.marked {
+  outline: 3px solid #e78c43;
+  outline-offset: -3px;
+}
 .chess {
   --pale: #e5e9d8;
   --deep: #669383;

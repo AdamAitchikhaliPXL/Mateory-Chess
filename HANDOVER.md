@@ -47,3 +47,5 @@ qa.py vernieuwt de screenshots met de nieuwe zoekresultaten. Controleer het vers
 Startpunt 48a2fad, SQLite-kopie data/voor-analyse-48a2fad.db gecontroleerd. De nulmeting gaf 28 geslaagde tests. Nu zijn MultiPV, tweede matzoekactie, tactische patronen en het endpoint voor gespeelde varianten toegevoegd. 31 tests geslaagd. Volgende stap is de Vue-koppeling. Zie docs/COMMITS.md voor vertalingen.
 
 Na 9b46e9f zijn de drie voorstellen, variantevaluatie, tactische velden, gelijkwaardige puzzelzetten, trainingsschema, klokgegevens, CSV en taalkeuze toegevoegd. Playwright Firefox controleerde vijf schermmaten inclusief 375×812, taalkeuze en variantevaluatie zonder fouten. Nog uit te voeren: archiefimport, datatests en documentatie.
+
+Na 19f8a27 zijn maandarchieven, sequentiële wachtrij, optionele synchronisatie, ECO, CSV-studie en back-up toegevoegd. De decembermaand gaf 83 partijen bij de live controle. 35 backendtests geslaagd. Browsercontrole na het oplossen van de importnavigatie geslaagd, inclusief CSV en wachtrij met twee testpartijen. Volgende stap: eindcontrole en leergids.

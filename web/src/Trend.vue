@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {tr} from './i18n';
+import { tr } from './i18n';
 import { computed, ref } from 'vue';
 import { games, accuracy, opponent, count, pct } from './library';
 const metric = ref('Nauwkeurigheid');
@@ -34,9 +34,9 @@ const format = (v: number) => (metric.value === 'Nauwkeurigheid' ? pct(v) : Stri
 <template>
   <section class="panel stack">
     <div class="row spread">
-      <h2> {{ tr('Vorm') }} </h2>
+      <h2>{{ tr('Vorm') }}</h2>
       <select aria-label="Grafiek" v-model="metric" style="width: auto">
-        <option value="Nauwkeurigheid"> {{ tr('Nauwkeurigheid') }} </option>
+        <option value="Nauwkeurigheid">{{ tr('Nauwkeurigheid') }}</option>
         <option>Rating</option>
         <option>Blunders</option>
       </select>
@@ -77,9 +77,12 @@ const format = (v: number) => (metric.value === 'Nauwkeurigheid' ? pct(v) : Stri
           :to="'/review/' + d.g.id"
         />
       </div>
-      <small>Laatste {{ data.length }} partijen · kies een punt voor de analyse</small>
+      <small
+        >{{ tr('Laatste') }} {{ data.length }}
+        {{ tr('partijen · kies een punt voor de analyse') }}</small
+      >
     </template>
-    <p v-else>Geen gegevens voor deze grafiek.</p>
+    <p v-else>{{ tr('Geen gegevens voor deze grafiek.') }}</p>
   </section>
 </template>
 <style scoped>

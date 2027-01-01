@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {tr} from './i18n';
-import { ref } from 'vue';
+import { tr } from './i18n';
+import { ref, onMounted } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { Upload, Search, ScanLine } from '@lucide/vue';
 import { settings } from './types';
@@ -16,7 +16,34 @@ const name = ref(settings.username);
 const tab = ref('PGN');
 const link = ref('');
 const error = ref('');
-const found = ref<{ white: string; black: string; url: string; pgn: string }[]>([]);
+type ArchiveGame = { white: string; black: string; url: string; pgn: string };
+const found = ref<ArchiveGame[]>([]);
+const months = ref<string[]>([]);
+const month = ref('');
+const batch = ref('');
+const summary = ref('');
+let stopped = false;
+
+async function getMonths() {
+  error.value = '';
+  loading.value = true;
+  try {
+    if (!/^[a-z0-9_-]{1,32}$/i.test(name.value)) throw Error('Controleer je gebruikersnaam.');
+    months.value = await api('chess/' + name.value + '?month=index');
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(async () => {
+  if (!existing && settings.sync) {
+    tab.value = 'Chess.com';
+    await search();
+    if (found.value.length) await queue(5);
+  }
+});
 const loading = ref(false);
 const job = ref('');
 const done = ref(0),
@@ -26,13 +53,13 @@ async function search() {
   error.value = '';
   found.value = [];
   try {
-    if (!/^[a-z0-9_-]{1,50}$/i.test(name.value)) throw Error('Vul een geldige gebruikersnaam in.');
+    if (!/^[a-z0-9_-]{1,32}$/i.test(name.value)) throw Error('Vul een geldige gebruikersnaam in.');
     const match = link.value.match(
       /^https:\/\/(?:www\.)?chess\.com(\/game\/(?:live|daily)\/\d+)\/?(?:[?#].*)?$/i,
     );
     if (link.value && !match)
       throw Error('Gebruik een Chess.com-link met /game/live/ of /game/daily/.');
-    found.value = await api('chess/' + name.value);
+    found.value = await api('chess/' + name.value + '?month=' + encodeURIComponent(month.value));
     if (match) found.value = found.value.filter((g) => g.url.endsWith(match[1]));
     if (!found.value.length) throw Error('Geen match in de recente partijen. Probeer PGN.');
   } catch (e) {
@@ -57,51 +84,98 @@ async function file(e: Event) {
     error.value = 'Kan dit bestand niet lezen.';
   }
 }
-onBeforeRouteLeave(() => !job.value);
+onBeforeRouteLeave(() => !loading.value);
 async function cancel() {
+  stopped = true;
+  if (!job.value) return;
   try {
     await api('jobs/' + job.value, undefined, 'DELETE');
   } catch {
     error.value = 'Annuleren mislukt.';
   }
 }
+async function queue(limit: number) {
+  stopped = false;
+  loading.value = true;
+  error.value = '';
+  summary.value = '';
+  const items = found.value.slice(0, limit);
+  let imported = 0,
+    cached = 0,
+    failed = 0;
+  try {
+    for (const [index, item] of items.entries()) {
+      if (stopped) break;
+      batch.value = index + 1 + ' / ' + items.length;
+      try {
+        const result = await run(item.pgn, true);
+        if (result.cached) cached++;
+        else imported++;
+      } catch (e) {
+        if (!stopped) {
+          failed++;
+          error.value = (e as Error).message;
+        }
+        if (failed >= 3) break;
+      }
+    }
+    await reload();
+    summary.value =
+      settings.language === 'en'
+        ? imported + ' new · ' + cached + ' saved · ' + failed + ' failed'
+        : imported + ' nieuw · ' + cached + ' bestaand · ' + failed + ' mislukt';
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    batch.value = '';
+    loading.value = false;
+  }
+}
 async function submit() {
+  stopped = false;
+  loading.value = true;
+  error.value = '';
+  try {
+    const result = await run(pgn.value, false);
+    await reload();
+    loading.value = false;
+    await router.push('/review/' + result.game + (result.cached ? '?cached=1' : ''));
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    loading.value = false;
+  }
+}
+async function run(text: string, automatic: boolean) {
   loading.value = true;
   error.value = '';
   done.value = 0;
   try {
     const result = await api('jobs', {
-      pgn: pgn.value,
+      pgn: text,
       username: name.value,
-      white: color.value === 'auto' ? null : color.value === 'white',
+      white: automatic || color.value === 'auto' ? null : color.value === 'white',
       ms: ms.value,
       force: !!existing,
     });
     job.value = result.id;
+    if (stopped) await cancel();
     while (true) {
       const status = await api('jobs/' + job.value);
       done.value = status.done;
       total.value = status.total;
       if (status.error) throw Error(status.error);
-      if (status.game) {
-        await reload();
-        job.value = '';
-        await router.push('/review/' + status.game + (result.cached ? '?cached=1' : ''));
-        break;
-      }
+      if (status.game) return { game: status.game, cached: result.cached };
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
-  } catch (e) {
-    error.value = (e as Error).message;
   } finally {
     job.value = '';
-    loading.value = false;
   }
 }
 </script>
 <template>
   <h1>{{ tr(existing ? 'Opnieuw analyseren' : 'Partij importeren') }}</h1>
-  <p> {{ tr('Analyseer een afgelopen partij met Stockfish op je eigen computer.') }} </p>
+  <p>{{ tr('Analyseer een afgelopen partij met Stockfish op je eigen computer.') }}</p>
   <div class="columns">
     <section class="panel stack">
       <div v-if="!existing" class="row">
@@ -118,8 +192,9 @@ async function submit() {
         </button>
       </div>
       <template v-if="tab === 'PGN'">
-        <label
-          > {{ tr('Partijnotatie') }} <textarea
+        <label>
+          {{ tr('Partijnotatie') }}
+          <textarea
             :readonly="loading || !!existing"
             v-model="pgn"
             maxlength="262144"
@@ -128,30 +203,50 @@ async function submit() {
           ></textarea>
         </label>
         <label v-if="!existing" class="btn upload"
-          ><Upload /> {{ tr('PGN-bestand kiezen') }} <input
-            type="file"
-            accept=".pgn"
-            :disabled="loading"
-            @change="file"
+          ><Upload /> {{ tr('PGN-bestand kiezen') }}
+          <input type="file" accept=".pgn" :disabled="loading" @change="file"
         /></label>
       </template>
       <template v-else>
-        <label> {{ tr('Chess.com-gebruikersnaam') }} <input v-model.trim="name" /></label>
-        <label
-          > {{ tr('Partijlink (optioneel)') }} <input
-            v-model.trim="link"
-            placeholder="https://www.chess.com/game/live/…"
+        <label>
+          {{ tr('Chess.com-gebruikersnaam') }}
+          <input
+            :disabled="loading"
+            @input="
+              months = [];
+              month = '';
+              found = [];
+            "
+            v-model.trim="name"
         /></label>
-        <small
-          >Zoekt in maximaal 50 recente partijen van de laatste actieve maand via de openbare
-          Chess.com-API.</small
-        >
+        <label>
+          {{ tr('Partijlink (optioneel)') }}
+          <input v-model.trim="link" placeholder="https://www.chess.com/game/live/…"
+        /></label>
+        <button :disabled="loading" @click="getMonths">{{ tr('Archief ophalen') }}</button>
+        <label v-if="months.length"
+          >{{ tr('Maand') }}
+          <select v-model="month" :disabled="loading" @change="found = []">
+            <option value="">{{ tr('Nieuwste partijen') }}</option>
+            <option v-for="m in months">{{ m }}</option>
+          </select>
+        </label>
+        <small>{{
+          settings.language === 'en'
+            ? 'Up to 50 recent games or a full month. Keep this page open while analysing.'
+            : 'Maximaal 50 recente partijen of een volledige maand. Laat dit scherm open tijdens de analyse.'
+        }}</small>
         <button :disabled="loading" @click="search">
           <Search />{{ tr(loading ? 'Ophalen…' : 'Partijen ophalen') }}
         </button>
+        <button v-if="found.length" :disabled="loading" @click="queue(found.length)">
+          {{ tr('Partijen in wachtrij') }} · {{ found.length }}
+        </button>
+        <p v-if="summary">{{ summary }}</p>
         <div class="stack results">
           <button
             v-for="g in found"
+            :disabled="loading"
             :key="g.url"
             @click="
               pgn = g.pgn;
@@ -165,15 +260,16 @@ async function submit() {
       </template>
     </section>
     <section class="panel stack">
-      <h2> {{ tr('Analyse instellen') }} </h2>
+      <h2>{{ tr('Analyse instellen') }}</h2>
       <fieldset class="stack" :disabled="loading">
         <Profile v-model:ms="ms" v-model:color="color" />
       </fieldset>
       <small v-if="color === 'auto'">We zoeken {{ name }} in de PGN-kopregels.</small>
-      <template v-if="job">
+      <template v-if="job || batch">
+        <strong v-if="batch">{{ tr('Partijen in wachtrij') }} · {{ batch }}</strong>
         <progress :value="done" :max="total"></progress>
-        <small>Stockfish analyseert · {{ done }} / {{ total }}</small
-        ><button @click="cancel"> {{ tr('Annuleren') }} </button>
+        <small>{{ tr('Stockfish analyseert') }} · {{ done }} / {{ total }}</small
+        ><button @click="cancel">{{ tr('Annuleren') }}</button>
       </template>
       <button
         v-else
@@ -183,7 +279,7 @@ async function submit() {
       >
         <ScanLine />{{ tr(existing ? 'Analyse vervangen' : 'Analyse starten') }}
       </button>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="error" role="alert">{{ tr(error) }}</p>
     </section>
   </div>
 </template>

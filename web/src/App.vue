@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {tr} from './i18n';
+import { tr } from './i18n';
 import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
@@ -46,12 +46,14 @@ load();
     </div>
   </header>
   <main class="wrap">
-    <p v-if="state">{{ tr(state) }} <button v-if="state !== 'Laden…'" @click="load"> {{ tr('Opnieuw') }} </button></p>
+    <p v-if="state">
+      {{ tr(state) }} <button v-if="state !== 'Laden…'" @click="load">{{ tr('Opnieuw') }}</button>
+    </p>
     <div v-else-if="route.params.id && !game" class="panel">
-      Partij niet gevonden. <RouterLink to="/history">Naar partijen</RouterLink>
+      Partij niet gevonden. <RouterLink to="/history">{{ tr('Naar partijen') }}</RouterLink>
     </div>
     <RouterView v-else v-slot="{ Component }"
-      ><component :is="Component" :key="route.path" v-bind="game ? { game } : {}"
+      ><component :is="Component" :key="route.fullPath" v-bind="game ? { game } : {}"
     /></RouterView>
   </main>
 </template>

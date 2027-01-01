@@ -53,6 +53,7 @@ export interface Game {
 const defaults = {
   username: 'chikhalii',
   language: 'nl',
+  sync: false,
   color: 'auto',
   ms: 150,
   board: 'green' as 'green' | 'blue' | 'brown',
@@ -61,9 +62,12 @@ const defaults = {
   sound: false,
   light: false,
 };
-function savedSettings(){
-  try{return JSON.parse(localStorage.getItem('mateory') || '{}')}
-  catch{return {}}
+function savedSettings() {
+  try {
+    return JSON.parse(localStorage.getItem('mateory') || '{}');
+  } catch {
+    return {};
+  }
 }
 export const settings = reactive<typeof defaults>({
   ...defaults,
@@ -73,7 +77,7 @@ watch(
   settings,
   (s) => {
     localStorage.setItem('mateory', JSON.stringify(s));
-    document.documentElement.lang=s.language;
+    document.documentElement.lang = s.language;
     document.documentElement.classList.toggle('light', s.light);
     document.documentElement.classList.toggle('still', !s.animation);
   },

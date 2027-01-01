@@ -1,4 +1,4 @@
-import type {Score} from './types';
+import type { Score } from './types';
 export function format(s: Score) {
   if (s.mate === 0) return 'Mat';
   if (s.mate != null) return (s.mate > 0 ? '+' : '−') + 'M' + Math.abs(s.mate);
@@ -19,7 +19,13 @@ export function tint(label: string) {
   return colors[label] ?? 'var(--accent)';
 }
 
-export const badges:Record<string,string> = {
- 'Blunder':'??','Fout':'?', 'Onnauwkeurigheid':'?!','Gemiste kans':'!',
- 'Gemiste schaakmat':'M?', 'Briljant':'!!','Beste zet':'★', 'Gelijkwaardig':'≈'
+export const badges: Record<string, string> = {
+  Blunder: '??',
+  Fout: '?',
+  Onnauwkeurigheid: '?!',
+  'Gemiste kans': '?!',
+  'Gemiste schaakmat': 'M?',
+  Briljant: '!!',
+  'Beste zet': '★',
+  Gelijkwaardig: '≈',
 };

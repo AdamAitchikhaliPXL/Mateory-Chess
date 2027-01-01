@@ -199,3 +199,34 @@ def test_stockfish_round_trip(client):
     assert game["moves"][-1]["after"]["mate"] == 0
     assert game["moves"][-1]["best"] == "Qh4#"
 
+
+
+def test_variation_and_export(client):
+    pgn = SHORT.replace("Ada", "=1+2").replace("f3", "f3 {[%clk 00:00:25.5]}")
+    status = wait(client, submit(client, pgn=pgn, white=True))
+    data = {"game": status["game"], "ply": 0, "moves": ["e2e4"]}
+    response = client.post("/api/variation", json=data).json()
+    assert len(response["lines"]) == 3
+    assert client.post("/api/variation", json=data).json() == response
+    for moves in [["0000"], ["e2e5"], ["e2e4"] * 41]:
+        assert client.post("/api/variation", json=data | {"moves": moves}).status_code == 422
+    assert client.get("/api/games").json()[0]["moves"][0]["san"] == "f3"
+    assert client.get("/api/profile").json()["pressure"] == 1
+    csv = client.get("/api/export.csv").text
+    assert "25.5" in csv and "verlies_cp" in csv
+    assert submit(client, pgn='[UTCTime "12:00:00"]\n'+pgn, white=True)["cached"]
+    assert client.get("/api/chess/adam?month=2026-99").status_code == 422
+
+
+def test_backup(database):
+    import os
+    from backup import copy_database
+    from sqlalchemy.engine import make_url
+    with TestClient(app) as client:
+        wait(client, submit(client))
+    path = Path(make_url(os.environ["DB_URL"]).database)
+    copy = path.with_name("copy.db")
+    assert copy_database(path, copy) == 1
+    assert copy_database(copy, path.with_name("restored.db")) == 1
+    with pytest.raises(ValueError):
+        copy_database(copy, path)

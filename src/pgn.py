@@ -98,42 +98,12 @@ def parse_game(text: str) -> chess.pgn.Game:
     return game
 
 
-def fingerprint(game: chess.pgn.Game) -> str:
+def fingerprint(game: chess.pgn.Game, ignore_time=False) -> str:
     """Ignore notation, annotations and header order, keep game identity."""
     fields = [game.headers.get(key, "").casefold() for key in
               ("White", "Black", "Date", "Result", "TimeControl", "UTCTime")]
+    if ignore_time:
+        fields.pop()
     fields.append(game.board().fen())
     fields.extend(move.uci() for move in game.mainline_moves())
     return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
-
-
-OPENINGS = {
-    "e4 e5 Nf3 Nc6 Bb5": "Spaans",
-    "e4 e5 Nf3 Nc6 Bc4": "Italiaans",
-    "e4 e5 Nc3": "Weense opening",
-    "e4 e5 Nf3 Nf6": "Russisch",
-    "e4 e5": "Open spel",
-    "e4 c5": "Siciliaans",
-    "e4 e6": "Frans",
-    "e4 c6": "Caro-Kann",
-    "e4 d5": "Scandinavisch",
-    "e4 Nf6": "Aljechin",
-    "d4 d5 c4": "Damegambiet",
-    "d4 Nf6": "Indisch",
-    "c4": "Engels",
-    "Nf3": "Réti",
-    "e4": "Koningspion",
-    "d4": "Damepion",
-}
-
-
-def opening(game: chess.pgn.Game) -> str:
-    if game.headers.get("Opening"):
-        return game.headers["Opening"][:100]
-    if game.board().fen() == chess.STARTING_FEN:
-        start = " ".join(node.san() for _, node in zip(range(5), game.mainline())) + " "
-        for line, name in OPENINGS.items():
-            if start.startswith(line + " "):
-                return name
-    return game.headers.get("ECO", "Onbekend")
-

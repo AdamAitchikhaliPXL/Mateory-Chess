@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {tr} from './i18n';
+import { tr } from './i18n';
 const ms = defineModel<number>('ms', { required: true });
 const color = defineModel<string>('color', { required: true });
 const profiles = [
@@ -9,11 +9,12 @@ const profiles = [
 ] as const;
 </script>
 <template>
-  <label
-    > {{ tr('Jouw kleur') }} <select v-model="color">
-      <option value="auto"> {{ tr('Automatisch herkennen') }} </option>
-      <option value="white"> {{ tr('Wit') }} </option>
-      <option value="black"> {{ tr('Zwart') }} </option>
+  <label>
+    {{ tr('Jouw kleur') }}
+    <select v-model="color">
+      <option value="auto">{{ tr('Automatisch herkennen') }}</option>
+      <option value="white">{{ tr('Wit') }}</option>
+      <option value="black">{{ tr('Zwart') }}</option>
     </select></label
   >
   <label> {{ tr('Analyseprofiel') }} </label>
@@ -29,11 +30,7 @@ const profiles = [
     </button>
   </div>
   <label
-    >Stockfish · {{ ms }} ms per stelling<input
-      type="range"
-      min="20"
-      max="2000"
-      step="10"
-      v-model.number="ms"
+    >Stockfish · {{ ms }} ms {{ tr('per stelling')
+    }}<input type="range" min="20" max="2000" step="10" v-model.number="ms"
   /></label>
 </template>
