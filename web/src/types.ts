@@ -77,7 +77,7 @@ export const settings = reactive<typeof defaults>({
 watch(
   settings,
   (s) => {
-    localStorage.setItem('mateory', JSON.stringify(s));
+    if (import.meta.env.MODE !== 'browser') localStorage.setItem('mateory', JSON.stringify(s));
     document.documentElement.lang = s.language;
     document.documentElement.classList.toggle('light', s.light);
     document.documentElement.classList.toggle('still', !s.animation);

@@ -4,6 +4,7 @@ import { settings as s } from './types';
 import Board from './Board.vue';
 import { DEFAULT_POSITION } from 'chess.js';
 import Profile from './Profile.vue';
+const browserOnly = import.meta.env.MODE === 'browser';
 const toggles = [
   ['light', 'Licht thema'],
   ['animation', 'Animaties'],
@@ -44,7 +45,10 @@ const toggles = [
           <option value="modern">Modern · Merida</option>
         </select></label
       >
-      <label v-for="[k, name] in toggles" :key="k" class="row"
+      <label
+        v-for="[k, name] in toggles.filter(([key]) => !browserOnly || key !== 'sync')"
+        :key="k"
+        class="row"
         ><input type="checkbox" v-model="s[k]" />{{ tr(name) }}</label
       >
       <a href="/pieces/NOTICE.txt" target="_blank"> {{ tr('Licenties schaakstukken') }} </a>

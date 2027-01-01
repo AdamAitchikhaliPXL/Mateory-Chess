@@ -1,5 +1,9 @@
 import { settings, type Move } from './types';
 const english: Record<string, string> = {
+  'Opslag niet beschikbaar.': 'Browser storage unavailable.',
+  'Partij verwijderen?': 'Delete game?',
+  'De analyse wordt in deze browser opgeslagen. Een nieuwe analyse van dezelfde partij vervangt de vorige.':
+    'Analysis is saved in this browser. Reanalysing the same game replaces the previous analysis.',
   'Naar partijen': 'Go to games',
   'Partij niet gevonden.': 'Game not found.',
   Klok: 'Clock',
@@ -207,8 +211,8 @@ const english: Record<string, string> = {
   Browseranalyse: 'Browser analysis',
   'Browseranalyse mislukt.': 'Browser analysis failed.',
   'Evaluatie voor wit': 'Evaluation for White',
-  'Speel op het bord of laad een PGN. Een eigen zet vervangt het vervolg. Er wordt niets opgeslagen.':
-    'Play on the board or load a PGN. Playing a move replaces the continuation. Nothing is saved.',
+  'Speel op het bord of laad een PGN. Een eigen zet vervangt het vervolg op het oefenbord.':
+    'Play on the board or load a PGN. Playing a move replaces the continuation on the practice board.',
   'PGN laden': 'Load PGN',
   'Elke zet vertelt een verhaal.': 'Every move tells a story.',
   Hervatten: 'Resume',

@@ -19,6 +19,7 @@ import {
 import { type Game, type Score, settings } from './types';
 import { materialAfter, pieceImage, notation, playClick } from './boardUtils';
 import { format, level, colors, tint, badges } from './evaluation';
+import { startEngine } from './stockfish';
 import { api, mean, pct } from './library';
 import type { Candidate } from './types';
 import Board from './Board.vue';
@@ -61,8 +62,18 @@ watch(
     if (!branch.value.length) return;
     status.value = 'Stockfish rekent…';
     let active = true;
+    let engine: ReturnType<typeof startEngine> | undefined;
     const timer = setTimeout(async () => {
       try {
+        if (import.meta.env.MODE === 'browser') {
+          engine = startEngine();
+          const result = await engine.evaluate(position.value, props.game.ms);
+          if (active) {
+            analysis.value = result;
+            status.value = '';
+          }
+          return;
+        }
         const result = await api('variation', {
           game: props.game.id,
           ply: basePly.value,
@@ -74,10 +85,13 @@ watch(
         }
       } catch (error) {
         if (active) status.value = (error as Error).message;
+      } finally {
+        engine?.stop();
       }
     }, 350);
     cleanup(() => {
       active = false;
+      engine?.stop();
       clearTimeout(timer);
     });
   },

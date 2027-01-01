@@ -15,8 +15,10 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+let connection: Promise<IDBDatabase> | undefined;
 export async function storage() {
-  const db = await openDatabase();
+  connection ??= openDatabase();
+  const db = await connection;
   function write(name: string, action: (store: IDBObjectStore) => void): Promise<void> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(name, 'readwrite');
@@ -49,12 +51,12 @@ export async function storage() {
     await write('games', (table) => {
       const lookup = table.index('identity').getKey(identity);
       lookup.onsuccess = () => {
-        const request = table.put({
-          ...game,
-          id: lookup.result,
-          identity,
-          engine: 'Stockfish 18 Lite',
-        });
+        const { id: oldId, ...fields } = game;
+        const record = { ...fields, identity, engine: 'Stockfish 18 Lite' };
+        const request =
+          lookup.result === undefined
+            ? table.add(record)
+            : table.put({ ...record, id: lookup.result });
         request.onsuccess = () => (id = Number(request.result));
       };
     });
