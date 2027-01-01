@@ -39,8 +39,8 @@ Een aangenomen offer vereist dat het net verplaatste stuk wordt geslagen en dat 
 
 ## Coach en training
 
-Materiaal telt pion 1, paard en loper 3, toren 5, dame 9. Bij hoogstens 20 punten aan stukken zonder pionnen is het eindspel begonnen. Anders begint het middenspel na zet 10. De openingsnaam komt uit de PGN of een kleine lijst van zetreeksen.
+Materiaal telt pion 1, paard en loper 3, toren 5, dame 9. Bij hoogstens 20 punten aan stukken zonder pionnen is het eindspel begonnen. Anders begint het middenspel na zet 10. De openingsnaam komt uit de PGN of de langste overeenkomst in de lokale CC0-lijst van Lichess.
 
 De lokale coach benoemt zichtbare kenmerken, zoals schaak, slaan en een ongedekt doelwit in het berekende antwoord. Dekking is geometrisch en houdt geen rekening met alle penningen. Voor materiaalwinst vergelijkt hij het materiaal na maximaal vier halfzetten van de variant. De categorieën zijn oefensuggesties.
 
-Bij mat in 1–3 moet de berekende variant werkelijk eindigen in schaakmat. De gebruiker speelt de eigen zetten, de app speelt de tegenzetten. Naast direct mat accepteert de app ook een andere route met nog twee eigen zetten als na elk legaal antwoord mat in één mogelijk is. Bij overige opdrachten oefen je de eerste enginezet. Er kan meer dan één goede oplossing zijn. Een afwijking telt als een mislukte poging, een volledig gespeelde oplossing als geslaagd. Hints zijn toegestaan.
+Bij mat in 1–3 moet de berekende variant werkelijk eindigen in schaakmat. De gebruiker speelt de eigen zetten, de app speelt de tegenzetten. De puzzel accepteert ook de gelijkwaardig beoordeelde MultiPV-kandidaten. Een alternatieve matlijn moet daadwerkelijk mat bereiken. Naast direct mat accepteert de app ook een andere route met nog twee eigen zetten als na elk legaal antwoord mat in één mogelijk is. Bij overige opdrachten oefen je de eerste enginezet. Er kan meer dan één goede oplossing zijn. Een afwijking telt als een mislukte poging, een volledig gespeelde oplossing als geslaagd. Hints zijn toegestaan.

@@ -25,21 +25,42 @@ De uitvoeringsoptie geldt alleen voor het gestarte PowerShell-proces. De stopopd
 
 ## Mogelijkheden
 
-- PGN plakken of uploaden, maximaal 256 KiB en 500 halfzetten. Alleen standaardschaak met definitieve uitslag. Chess.com-import gebruikt op verzoek de openbare Published Data API. Links worden alleen herkend binnen de maximaal 50 recente partijen van de gevonden archiefmaand.
+- PGN plakken of uploaden, maximaal 256 KiB en 500 halfzetten. Alleen standaardschaak met definitieve uitslag. Chess.com-import gebruikt op verzoek de openbare Published Data API. Kies de 50 meest recente partijen of haal de archieflijst op en kies een volledige maand. Een link wordt binnen de selectie gezocht. Bij meerdere maanden herhaal je de import per maand. De wachtrij verwerkt de selectie één voor één zolang het scherm open blijft.
 - Analyseprofielen, voortgang, annuleren, automatische kleur, opgeslagen analyses en expliciete heranalyse.
-- Interactief bord met klik- en sleepbediening, promotie, oriëntatie, evaluatiegrafiek, hoofdvariant, coach, leerpunten en afspeelsnelheid.
+- Interactief bord met klik- en sleepbediening, promotie, oriëntatie, evaluatiegrafiek, maximaal drie enginevarianten, eigen zetten met lokale herevaluatie, tactische coach, leerpunten en afspeelsnelheid.
 - Dashboard, resultaten per kleur en tempo, openingen, rating, nauwkeurigheid, filters, PGN-export en verwijderen met bevestiging.
-- Persoonlijke puzzels, hints, matreeksen en lokaal opgeslagen pogingen. Drie bordthema's, twee stuksets, donker en licht thema, animaties en zetgeluid.
+- Persoonlijke puzzels, hints, matreeksen en lokaal opgeslagen pogingen. Persoonlijk trainingsschema, klokgegevens indien beschikbaar, ECO-codes en CSV-export. Nederlands is de standaard. Een Engelse weergave is beschikbaar onder Instellingen. Drie bordthema's, twee stuksets, donker en licht thema, animaties en zetgeluid.
 
 ![Dashboard](docs/screens/dashboard-1366.png)
 
 [Mobiele review](docs/screens/review-390.png) · [Training](docs/screens/training.png) · [Statistieken](docs/screens/stats-1366.png) · [Alle schermafbeeldingen](docs/screens/)
 
+## Technische keuzes
+
+Vue beheert bord en invoer. FastAPI valideert partijen en geeft direct een taaknummer terug. De lokale Stockfish-worker bewaakt het rekenbudget. SQLite bewaart pas een resultaat als alle zetten verwerkt zijn. De coach leidt zijn teksten af uit legale zetten, geen externe AI-aanroep. De browser kan varianten onderzoeken zonder de gespeelde zetten te veranderen.
+
+```mermaid
+flowchart LR
+ Vue[Vue en chess.js] <-->|HTTP op localhost| API[FastAPI]
+ API --> Taken[Analysewachtrij]
+ Taken <-->|UCI| Stockfish
+ Taken --> Coach[Python en python-chess]
+ Coach --> DB[(SQLite)]
+ API <--> DB
+ API -->|Optioneel| Archief[Chess.com]
+```
+
+[Datamodel](docs/ARCHITECTURE.md) · [Analyse in het Engels](docs/screens/review-en.png) · [Klein mobiel scherm](docs/screens/review-375.png)
+
 ## Instellingen en gegevens
 
 Optioneel kun je `.env.example` kopiëren naar `.env`. Standaard gebruikt de engine twee threads en 128 MB hash. Grenzen zijn 1–8 threads en 16–512 MB. STOCKFISH_PATH accepteert een absoluut pad of een pad vanaf de projectmap. Gebruik alleen een vertrouwde lokale engine.
 
-De SQLite-database staat in `data/mateory.db`. Stop de app voordat je een reservekopie maakt. De browser bewaart je voorkeuren. Alleen het expliciet opvragen van partijen deelt een gebruikersnaam met Chess.com. Er is geen telemetrie of externe coach. Gebruik de applicatie uitsluitend lokaal.
+De SQLite-database staat in `data/mateory.db`. Stop de app voordat je een reservekopie maakt. De browser bewaart je voorkeuren. Alleen de archiefopvraag deelt een gebruikersnaam met Chess.com. Optionele synchronisatie staat uit. Als je deze aanzet worden bij het openen van Nieuwe partij de vijf recentste openbare partijen opgehaald en ontbrekende analyses gestart. De lokale server voert geen geplande achtergrondpolling uit. Er is geen telemetrie of externe coach. Gebruik de applicatie uitsluitend lokaal.
+
+### Back-up en herstel
+
+Voer `.venv\Scripts\python.exe backup.py` uit. Het script maakt een gedateerde kopie in data en controleert SQLite. Bewaar ook een kopie op een veilige andere locatie. Stop de server vóór herstel. Gebruik `.venv\Scripts\python.exe backup.py --herstel data/backup-JJJJMMDD-UUMMSS.db` met de echte bestandsnaam. Dit maakt een nieuw bestand en laat de bestaande database staan. Stel DB_URL in je lokale .env tijdelijk in op sqlite:///data/hersteld-JJJJMMDD-UUMMSS.db met de nieuwe naam. Start en controleer de partijen en pogingen. Voor terugkeer stop je opnieuw en herstel je de vorige DB_URL. Gebruik alleen eigen vertrouwde kopieën. Het script bewaart geen browserinstellingen.
 
 ## Ontwikkeling
 
@@ -57,15 +78,25 @@ De browsercontrole gebruikt een tijdelijke database en vernieuwt de screenshots 
 ## Verder lezen
 
 - [Architectuur, schema en migraties](docs/ARCHITECTURE.md)
-- [Leerroute met oefeningen](docs/LEARNING_GUIDE.md)
+- [Begin hier met de nieuwe leergids](docs/LEERGIDS.md)
+- [Data-analyse en oefeningen](docs/DATA_LEERPLAN.md)
+- [Portfolio en sollicitatievoorbereiding](docs/PORTFOLIO.md)
+- [Cloudflare-onderzoek zonder deployment](docs/CLOUDFLARE_DEPLOYMENT.md)
+- [Nederlandse voorstellen voor eerdere commits](docs/COMMITS.md)
 - [Rekenregels en beperkingen](docs/ANALYSIS_METHOD.md)
 - [Onderzoek van de twee partijen](docs/results.md)
 - [Status en hervatten](HANDOVER.md)
 
 ## Roadmap
 
-Vergelijk meerdere enginevarianten op kritieke momenten, verifieer meer gelijkwaardige puzzeloplossingen, breid de openingsherkenning uit en voeg paginering toe voor grote bibliotheken. Engelse vertaling en uitgebreidere tactische uitleg zijn vervolgstappen.
+1. Analyse en coach. Meer gecontroleerde offertests en verdedigingen, vooral bij diepere matpuzzels. Een enginebudget is geen bewijs dat een mat niet bestaat.
+2. Interface. Resterende Nederlandse foutmeldingen en detailteksten vertalen. De Engelse coach vat de gevonden feiten korter samen. Testen op fysieke mobiele apparaten.
+3. Data. Paginering, een hervatbare wachtrij voor meerdere maanden en eigen data-oefeningen. De huidige API laadt de volledige bibliotheek. Openingen werken met zetvolgorde en kunnen transposities missen.
+4. Kwaliteit. Schone Windows-installatie en optionele CI na controle van de kostengrens. Bijgewerkte analyses ontstaan via Opnieuw analyseren. Oude gecachte analyses bevatten mogelijk nog geen varianten.
+5. Hosting. Eerst een lokale WASM-proef en licentiecontrole. Geen livegang of definitieve release zonder toestemming.
 
 ## Bronnen en licenties
 
 De engine wordt afzonderlijk gedownload van [official-stockfish/Stockfish, sf_19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19). De [bijbehorende broncode](https://github.com/official-stockfish/Stockfish/tree/sf_19) is beschikbaar onder GPLv3. De projectrepository bevat geen enginebinary. De stuksets Cburnett en Merida komen uit Lichess en vallen onder GPLv2 of later. Zie [credits](web/public/pieces/NOTICE.txt) en [licentie](web/public/pieces/LICENSE.txt). Inter wordt lokaal geladen onder OFL-1.1. python-chess is GPLv3+, chess.js BSD-2-Clause, Vue en FastAPI gebruiken MIT. Chess.com is een optionele externe databron, zonder aanmelding of betaalde sleutel.
+
+De ECO-gegevens komen uit [Lichess chess-openings onder CC0](resources/openings/README.md). De [Chess.com PubAPI](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) wordt serieel aangesproken met tijdelijke cache. Lucide gebruikt ISC met aanvullende vermeldingen voor oorspronkelijke pictogrammen. Zie ook [Lucide](https://lucide.dev/license), [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy/blob/main/LICENSE) en [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE).
