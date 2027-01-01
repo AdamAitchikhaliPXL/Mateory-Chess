@@ -31,4 +31,8 @@ def verify(engine, board, ms, lines, check_again):
     if not check_again and lines[0]["score"]["mate"] is None:
         return lines, False
     extra = min(3000, max(120, ms * 2))
-    return candidates(engine, board, extra), True
+    checked = candidates(engine, board, extra)
+    first, second = lines[0], checked[0]
+    same_move = first["pv"][0] == second["pv"][0]
+    same_mate = first["score"]["mate"] is not None and first["score"] == second["score"]
+    return checked, same_move and same_mate

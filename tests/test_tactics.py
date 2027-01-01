@@ -57,3 +57,47 @@ def test_opening_and_safe_csv():
                 moves=[dict(white=True, san="e4", phase="Opening", accuracy=92, loss=5,
                             label="Goed", puzzle=None, missedMate=False)])
     assert "'=1+2" in csv_text([game])
+
+
+def test_illegal_recapture_is_not_an_offer():
+    board = chess.Board()
+    moves = [chess.Move.from_uci(m) for m in "e2e4 d7e4 g1f3".split()]
+    assert accepted_offer(board, moves) == 0
+
+
+def test_changed_mate_is_not_verified(monkeypatch):
+    from src.candidates import verify
+    first = dict(pv=["e2e4"], score=dict(mate=2))
+    other = dict(pv=["d2d4"], score=dict(mate=2))
+    monkeypatch.setattr("src.candidates.candidates", lambda *_: [other])
+    assert verify(None, None, 100, [first], False) == ([other], False)
+
+
+def test_pinned_knight_cannot_recapture():
+    from src.tactics import annotate
+    board = chess.Board("k3r3/8/8/2b5/8/8/4N3/3RK3 w - - 0 1")
+    move = board.parse_san("Rd4")
+    row = dict(puzzle=None, drop=0)
+    annotate(board, move, row, [move], [chess.Move.from_uci("c5d4")])
+    assert row["pattern"] == "Ongedekt doel"
+
+
+def test_brilliant_requires_unique_mate_and_matching_reply():
+    from src.tactics import brilliant
+    board = chess.Board("5r1k/6pp/7N/3Q4/8/8/8/K7 w - - 0 1")
+    line = [chess.Move.from_uci(m) for m in "d5g8 f8g8 h6f7".split()]
+    mate = dict(score=dict(winner="white", mate=2))
+    other = dict(score=dict(winner=None, mate=None))
+    row = dict(offer=9, verified=True, lines=[mate, other], after=dict(winner="white", mate=1))
+    assert brilliant(board, line[0], row, line, line[1:])
+    assert not brilliant(board, line[0], row, line, [])
+    row["lines"].append(mate)
+    assert not brilliant(board, line[0], row, line, line[1:])
+
+
+def test_incomplete_mate_is_not_a_mate_puzzle():
+    from src.coach import puzzle
+    row = dict(label="Gemiste schaakmat", missedMate=True, before=dict(mate=2),
+               allowedMate=False, phase="Opening")
+    board = chess.Board()
+    assert puzzle(board, row, [board.parse_san("e4")]) == "Tactische kansen"

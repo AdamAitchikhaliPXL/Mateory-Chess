@@ -153,9 +153,11 @@ def puzzle(board, result, line):
         return None
     if result["missedMate"] or result["delayedMate"]:
         n = abs(result["before"]["mate"])
-        if n <= 3:
+        if 1 <= n <= 3 and len(line) >= 2*n-1:
             test = board.copy(stack=False)
             for move in line[:2*n-1]:
+                if not test.is_legal(move):
+                    return None
                 test.push(move)
             if test.is_checkmate() and test.turn != board.turn:
                 return f"Mat in {n}"
