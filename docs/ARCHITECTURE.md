@@ -9,7 +9,7 @@ Mateory is een lokale applicatie voor één gebruiker. De browser en de JSON-API
 3. `src/jobs.py` laat één analyse tegelijk toe. Een bestaande partij opent vanuit de cache, ook als het gekozen tijdsbudget anders is. Heranalyse vanuit de geschiedenis vervangt de evaluaties. Bij maandimport wacht de Vue-wachtrij per partij tot een resultaat of fout. De gebruiker volgt `GET /api/jobs/{id}` en annuleert via DELETE. De worker kijkt tussen stellingen naar een stopvlag. De laatste honderd taken blijven in het geheugen.
 4. `src/analysis.py` start UCI, berekent de hoofdvariant en stopt het proces. `src/coach.py` levert de score, uitleg en puzzelcategorie. De hele analyse wordt in één transactie opgeslagen.
 5. `GET /api/games` levert de volledige bibliotheek. `web/src/library.ts` houdt die reactief in het geheugen. Voor duizenden partijen is paginering met aparte detailverzoeken een logische vervolgstap.
-6. `Review.vue` speelt opgeslagen FEN-stellingen af. `Board.vue` gebruikt chess.js voor legale invoer. Eigen varianten blijven in het browsergeheugen. `Training.vue` bewaart pogingen via `/api/attempts`. `Overview.vue` berekent statistieken en filters, `Trend.vue` tekent SVG. `types.ts` beschrijft het contract en bewaart de voorkeuren in localStorage.
+6. `Review.vue` speelt opgeslagen FEN-stellingen af. `Board.vue` gebruikt chess.js voor legale invoer. De browser stuurt eigen varianten naar de lokale engine voor een tijdelijke evaluatie. De database bewaart die varianten niet. `Training.vue` bewaart pogingen via `/api/attempts`. `Overview.vue` berekent statistieken en filters, `Trend.vue` tekent SVG. `types.ts` beschrijft het contract en bewaart de voorkeuren in localStorage.
 
 ## SQLite
 

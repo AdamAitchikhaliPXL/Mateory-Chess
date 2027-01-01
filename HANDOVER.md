@@ -1,6 +1,36 @@
-# Overdracht · 1 januari 2027
+# Overdracht · tweede ontwikkelronde
 
-## Stand
+## Actuele stand
+
+Werkmap C:\dev\mateory-chess. Branch feat/analyse-verbeteren vanaf 48a2fad op feat/mateory-app. Laatste functionele commit 5e70c86, screenshots c68c99d en documentatie cfd1c40. Controleer het actuele overdrachtspunt met git log -1 --oneline. Geen merge of v1.0.0. De historische sectie onderaan beschrijft de eerdere versie.
+
+De app draait lokaal op http://127.0.0.1:8765. De twee meegeleverde partijen kregen een nieuwe analyse na controle van de SQLite-back-up in data. De partij-ID’s en PGN's zijn behouden. De lokale database bevat geen QA-pogingen.
+
+### Afgerond en gecontroleerd
+
+- De nulmeting gaf 28 tests. Nu 35 geslaagd met één bekende Starlette-waarschuwing over httpx in TestClient. pip check en compileall slaagden. Geen achtergebleven Stockfish-processen bij de eindmeting. Na stop.ps1 en start.ps1 -NoBrowser waren er twee partijen en drie kandidaten op halfzet 89.
+- Vite-productiebuild met vue-tsc geslaagd. Firefox via qa.py op 1920×1080, 1366×768, 768×1024, 390×844 en 375×812. Geen onverwachte console- of netwerkfouten. 39 screenshots inclusief Engels. Alleen browseremulatie.
+- Variant met Stockfish, drie kandidaten, coach, profiel, puzzel, herstel van instellingen, CSV en wachtrij getest. De wachtrijtest gebruikt twee bestaande PGN's als gesimuleerd archief. De live Chess.com-controle gaf 83 partijen voor 2026-12. Geen volledige maand geanalyseerd. De alternatieve mat 45.Qc2+ Ka1 46.Qb1# werd apart door Firefox geaccepteerd met onderschepte poging om de lokale statistieken intact te houden.
+- Back-up en herstel naar een nieuw bestand geautomatiseerd getest. CSV met 83 eigen zetten via data_study.py gelezen. De openingszoekactie daalde van 13,47 naar 1,50 ms mediaan in twee lokale reeksen van 50 metingen. Dit is geen belastingtest van de hele bibliotheek.
+- Cloudflare is alleen onderzocht. Geen account, domein, DNS, binding, deployment of betaalde dienst aangepast. Geen GitHub Actions geactiveerd. Alle nieuwe commits in het Nederlands.
+
+### Eerstvolgende taak
+
+Breid de wachtrijtest uit met nieuwe, nog niet opgeslagen partijen en een onderbroken import. Voeg daarna een hervatbaar maandoverzicht toe. Voorkom dat GET /api/games bij grote bibliotheken elke analyse moet laden. Controleer de Engelse detailteksten en bijkomende tactische stellingen. Test op een echte telefoon en een schone Windows-installatie vóór een release.
+
+### Grenzen
+
+Synchronisatie is optioneel bij het openen van de importpagina, met de vijf recentste partijen. Archieven per maand, geen permanente achtergronddienst. De classificatie blijft heuristisch. De Engelse coach vat compacter samen, enkele foutmeldingen en detailteksten blijven Nederlands. De webversie met WASM bestaat nog niet. Geen publicatie zonder toestemming.
+
+### Hervattingsprompt
+
+> Lees eerst de actuele sectie van HANDOVER.md, README.md, docs/LEERGIDS.md en git status -sb. Blijf op feat/analyse-verbeteren. Behoud gebruikerswijzigingen en werk zonder parallelle agents, zonder kosten en alleen binnen Mateory Chess. Test de huidige staat met .venv/Scripts/python -m pytest -q, npm.cmd --prefix web run build en .venv/Scripts/python qa.py. Begin bij de eerstvolgende taak. Werk met Nederlandse commits, geen force push, geen merge of publicatie. Gebruik geen Cloudflare-account. Werk deze overdracht bij.
+
+---
+
+## Historisch overzicht van de eerste versie
+
+### Stand bij de eerste versie
 
 De lokale eerste versie werkt op Windows in C:\dev\mateory-chess. De app draait via start.ps1 op http://127.0.0.1:8765. De twee voorbeeldpartijen staan in data/mateory.db met 101 en 63 halfzetten. Er zijn geen testpogingen in deze bibliotheek. Browserinstellingen zijn lokaal.
 
@@ -36,7 +66,7 @@ npm.cmd --prefix web run build
 
 qa.py vernieuwt de screenshots met de nieuwe zoekresultaten. Controleer het verschil voor je die commit. Dubbelklik start.bat voor normaal gebruik. Gebruik stop.ps1 vóór backendwijzigingen en maak eerst een kopie van data/mateory.db bij schemawijzigingen. Bij ontbrekende dependencies voer je setup.ps1 uit zoals in README.md.
 
-## Openstaande verbeteringen
+## Oorspronkelijke wensen vóór de tweede ronde
 
 1. Voeg begrensde MultiPV-verificatie toe voor twijfelachtige matmeldingen en offers. Een verdwenen matmelding bij kort zoeken is geen bewijs dat alle winst verdwijnt. Geen automatische briljant-labels. De lokale uitleg gebruikt regels, geen LLM.
 2. Training gebruikt de PV met extra controle op direct mat en mat in twee. Andere gelijkwaardige zetten zijn nog niet volledig herkenbaar. Eigen reviewvarianten krijgen geen live evaluatie.

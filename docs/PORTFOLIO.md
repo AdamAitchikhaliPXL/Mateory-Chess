@@ -2,7 +2,8 @@
 
 ## Voor je cv
 
-**Mateory Chess · persoonlijk leerproject**  
+**Mateory Chess · persoonlijk leerproject**
+
 Lokale schaaktrainer met Vue 3, TypeScript, FastAPI en SQLite. Stockfish analyseert gespeelde partijen en vergelijkt maximaal drie zetten. De app zet fouten om in persoonlijke oefeningen. Ontwikkeld met AI-ondersteuning en gecontroleerd met Pytest en Playwright.
 
 ## Uitgebreide projectbeschrijving
