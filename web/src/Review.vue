@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr,advice} from './i18n';
 import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { Chess } from 'chess.js';
@@ -17,6 +18,9 @@ import {
 } from '@lucide/vue';
 import { type Game, type Score, settings } from './types';
 import { pieceImage, notation, playClick } from './boardUtils';
+import {format, level, colors, tint, badges} from './evaluation';
+import {api} from './library';
+import type {Candidate} from './types';
 import Board from './Board.vue';
 
 const props = defineProps<{ game: Game }>();
@@ -42,12 +46,35 @@ const position = computed(() => {
   return board;
 });
 const turn = computed(() => position.value.turn() === 'w');
-const line = computed(() => notation(at(ply.value - 1), current.value?.pv ?? []));
+const choice = ref(0);
+const selectedLine = computed(()=>current.value?.lines?.[choice.value]);
+const line = computed(() => notation(at(ply.value - 1), selectedLine.value?.pv ?? current.value?.pv ?? []));
+const analysis = ref<{score:Score; lines:Candidate[]}>();
+const status = ref('');
+watch([branch,preview,ply], (_,previous,cleanup)=>{
+  analysis.value=undefined;
+  if(!branch.value.length)return;
+  status.value='Stockfish rekent…';
+  let active=true;
+  const timer=setTimeout(async()=>{
+    try {
+      const result=await api('variation',{game:props.game.id,ply:ply.value-Number(preview.value),moves:branch.value});
+      if(active){analysis.value=result;status.value=''}
+    }catch(error){if(active)status.value=(error as Error).message}
+  },350);
+  cleanup(()=>{active=false;clearTimeout(timer)});
+},{deep:true});
+function showLine(index:number){
+  choice.value=index;
+  playing.value=false;
+  preview.value=true;
+}
+
 const last = computed(
   () => branch.value.at(-1) ?? (preview.value ? undefined : current.value?.uci),
 );
 const scores = computed(() => [moves.value[0].before, ...moves.value.map((m) => m.after)]);
-const score = computed(() => scores.value[ply.value - Number(preview.value)]);
+const score = computed(() => analysis.value?.score ?? scores.value[ply.value - Number(preview.value)]);
 const first = computed(() => {
   const fields = props.game.initial.split(' ');
   return (Number(fields[5]) - 1) * 2 + Number(fields[1] === 'b');
@@ -55,15 +82,6 @@ const first = computed(() => {
 function number(n: number) {
   const index = first.value + n - 1;
   return Math.floor(index / 2) + 1 + (index % 2 ? '…' : '.');
-}
-function format(s: Score) {
-  if (s.mate === 0) return 'Mat';
-  if (s.mate != null) return (s.mate > 0 ? '+' : '−') + 'M' + Math.abs(s.mate);
-  return ((s.cp ?? 0) > 0 ? '+' : '') + ((s.cp ?? 0) / 100).toFixed(2);
-}
-function level(s: Score) {
-  if (s.mate != null) return s.mate > 0 || s.winner === 'white' ? 100 : 0;
-  return 50 + 49 * Math.tanh((s.cp ?? 0) / 550);
 }
 const plot = computed(() =>
   scores.value.map((s, i) => (i * 600) / moves.value.length + ',' + (100 - level(s))).join(' '),
@@ -77,16 +95,6 @@ function inspect(e: MouseEvent) {
       Math.round(((e.clientX - rect.left) / rect.width) * moves.value.length),
     ),
   );
-}
-const colors: Record<string, string> = {
-  Blunder: '#ee644f',
-  Fout: '#f49846',
-  Onnauwkeurigheid: '#dcb449',
-  'Gemiste kans': '#c594f6',
-  'Gemiste schaakmat': '#ec688f',
-};
-function tint(label: string) {
-  return colors[label] ?? 'var(--accent)';
 }
 const mine = computed(() =>
   moves.value.map((m, i) => ({ ...m, n: i + 1 })).filter((m) => m.white === props.game.white),
@@ -137,10 +145,16 @@ const players = computed(() =>
 function go(n: number, auto = false) {
   if (!auto || n >= moves.value.length) playing.value = false;
   branch.value = [];
+  choice.value=0;
   preview.value = summary.value = false;
   const destination = Math.max(0, Math.min(moves.value.length, n));
   if (settings.sound && ply.value !== destination) playClick();
   ply.value = destination;
+}
+function previousMistake(){
+  const earlier=mistakes.value.filter(m=>m.n<ply.value);
+  const target=earlier.at(-1) ?? mistakes.value.at(-1);
+  if(target)go(target.n)
 }
 function jump() {
   const next = mistakes.value.find((m) => m.n > ply.value) ?? mistakes.value[0];
@@ -148,6 +162,7 @@ function jump() {
 }
 function variation(move: string) {
   playing.value = summary.value = false;
+  if(branch.value.length>=40){status.value="Maximaal 40 halfzetten."; return;}
   branch.value.push(move);
   if (settings.sound) playClick();
 }
@@ -207,7 +222,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
 <template>
   <div class="review">
     <section class="arena">
-      <h1 class="sr">Partijanalyse</h1>
+      <h1 class="sr"> {{ tr('Partijanalyse') }} </h1>
       <template v-for="(player, i) in players" :key="i">
         <div class="player">
           <span class="avatar" :class="{ white: player.white, turn: turn === player.white }">{{
@@ -229,56 +244,59 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
           <div
             class="meter"
             :class="{ reverse: flipped }"
-            :title="branch.length ? 'Geen evaluatie' : 'Evaluatie voor wit ' + format(score)"
+            :title="branch.length && !analysis ? 'Geen evaluatie' : 'Evaluatie voor wit ' + format(score)"
           >
-            <div v-if="!branch.length" :style="{ height: level(score) + '%' }"></div>
+            <div v-if="!branch.length || analysis" :style="{ height: level(score) + '%' }"></div>
             <b
               :class="{
                 top: level(score) < 50 ? !flipped : flipped,
-                positive: level(score) >= 50 && !branch.length,
+                positive: level(score) >= 50 && (!branch.length || !!analysis),
               }"
             >
-              {{ branch.length ? '–' : format(score) }}
+              {{ branch.length && !analysis ? '–' : format(score) }}
             </b>
           </div>
           <Board
             :fen="position.fen()"
             :flipped="flipped"
             :last="last"
-            :arrow="preview && !branch.length ? current?.pv[0] : undefined"
+            :arrow="branch.length ? analysis?.lines[0]?.pv[0] : preview ? selectedLine?.pv[0] ?? current?.pv[0] : undefined"
+            :marks="!preview && !branch.length ? current?.marks : []"
+            :badge="current && !preview && !branch.length ? badges[current.label] : ''"
+            :tone="current ? tint(current.label) : ''"
             @move="variation"
           />
         </div>
       </template>
       <div class="controls">
-        <button title="Bord draaien" aria-label="Bord draaien" @click="flipped = !flipped">
+        <button :title="tr('Bord draaien')" :aria-label="tr('Bord draaien')" @click="flipped = !flipped">
           <FlipVertical2 />
         </button>
         <div class="transport">
-          <button title="Beginstelling" aria-label="Beginstelling" :disabled="!ply" @click="go(0)">
+          <button :title="tr('Beginstelling')" :aria-label="tr('Beginstelling')" :disabled="!ply" @click="go(0)">
             <StepBack />
           </button>
-          <button title="Vorige zet" aria-label="Vorige zet" :disabled="!ply" @click="go(ply - 1)">
+          <button :title="tr('Vorige zet')" :aria-label="tr('Vorige zet')" :disabled="!ply" @click="go(ply - 1)">
             <ChevronLeft />
           </button>
           <button
-            :title="playing ? 'Pauzeren' : 'Afspelen'"
-            :aria-label="playing ? 'Pauzeren' : 'Afspelen'"
+            :title="tr(playing ? 'Pauzeren' : 'Afspelen')"
+            :aria-label="tr(playing ? 'Pauzeren' : 'Afspelen')"
             @click="autoplay"
           >
             <Pause v-if="playing" /><Play v-else />
           </button>
           <button
-            title="Volgende zet"
-            aria-label="Volgende zet"
+            :title="tr('Volgende zet')"
+            :aria-label="tr('Volgende zet')"
             :disabled="ply === moves.length"
             @click="go(ply + 1)"
           >
             <ChevronRight />
           </button>
           <button
-            title="Eindstelling"
-            aria-label="Eindstelling"
+            :title="tr('Eindstelling')"
+            :aria-label="tr('Eindstelling')"
             :disabled="ply === moves.length"
             @click="go(moves.length)"
           >
@@ -290,37 +308,35 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
         </select>
       </div>
       <button v-if="branch.length || preview" class="return primary" @click="go(ply)">
-        <Undo2 /> Terug naar de partij
-      </button>
+        <Undo2 /> {{ tr('Terug naar de partij') }} </button>
     </section>
     <aside class="analysis">
       <header>
-        <div role="group" aria-label="Weergave">
-          <button :class="{ chosen: !summary }" @click="summary = false">Analyse</button>
+        <div role="group" :aria-label="tr('Weergave')">
+          <button :class="{ chosen: !summary }" @click="summary = false"> {{ tr('Analyse') }} </button>
           <button
             :class="{ chosen: summary }"
             @click="
               playing = false;
               summary = true;
             "
-          >
-            Overzicht
-          </button>
+          > {{ tr('Overzicht') }} </button>
         </div>
-        <small v-if="route.query.cached">Opgeslagen analyse</small
+        <small v-if="route.query.cached"> {{ tr('Opgeslagen analyse') }} </small
         ><strong>{{ game.headers.Result }}</strong>
       </header>
       <section v-if="summary" class="summary">
         <small>{{ game.headers.Date }} · {{ game.headers.TimeControl || '–' }}</small>
         <h2>{{ game.headers.White }} – {{ game.headers.Black }}</h2>
         <p>{{ game.headers.Termination }}</p>
+        <p>{{game.headers.Opening}} · {{mistakes.length}} leerpunten · {{mine.filter(m=>m.missedMate).length}} gemiste matroutes</p>
         <div class="row">
           <strong>Nauwkeurigheid als {{ game.white ? 'wit' : 'zwart' }}</strong
           ><b>{{ accuracy }}</b>
         </div>
         <div v-for="g in groups" :key="g.label" class="group">
           <strong
-            ><i :style="{ background: tint(g.label) }"></i>{{ g.label }} ({{
+            ><i :style="{ background: tint(g.label) }"></i>{{ tr(g.label) }} ({{
               g.entries.length
             }})</strong
           >
@@ -330,7 +346,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
         </div>
         <template v-if="worst">
           <h3>Oefenmoment · {{ number(worst.n) }} {{ worst.san }}</h3>
-          <p>{{ worst.coach }}</p>
+          <p>{{ advice(worst) }}</p>
           <button
             @click="
               go(worst.n);
@@ -345,16 +361,17 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
         <section class="insight" aria-live="polite">
           <template v-if="branch.length">
             <div class="row">
-              <strong>Eigen variant</strong
-              ><button @click="branch.pop()"><Undo2 /> Zet terug</button>
+              <strong> {{ tr('Eigen variant') }} </strong
+              ><button @click="branch.pop()"><Undo2 /> {{ tr('Zet terug') }} </button>
             </div>
             <p>{{ notation(base, branch).join(' ') }}</p>
+            <strong v-if="analysis">Stockfish · {{format(analysis.score)}} · {{analysis.lines.map(c=>c.san).join(' / ')}}</strong>
             <small>{{
               position.isCheckmate()
                 ? 'Schaakmat'
                 : position.isStalemate()
                   ? 'Pat'
-                  : 'Vrij spelen · zonder engine-evaluatie'
+                  : status
             }}</small>
           </template>
           <template v-else-if="current">
@@ -362,31 +379,35 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
               <strong class="played"
                 ><small>{{ number(ply) }}</small> {{ current.san }}</strong
               >
-              <b class="classification" :style="{ color: tint(current.label) }">{{
-                current.label
-              }}</b>
+              <b class="classification" :style="{ color: tint(current.label) }">{{ tr(current.label) }}</b>
               <small class="values" title="Evaluatie voor wit, vóór en na de zet"
                 >{{ format(current.before) }} <ArrowRight /> {{ format(current.after) }}</small
               >
             </div>
-            <p>{{ current.coach }}</p>
+            <p>{{ advice(current) }}</p>
+            <small v-if="current.clock!=null">Klok · {{current.clock}} s</small>
+            <div v-if="current.lines?.length" class="choices">
+              <button v-for="(candidate,i) in current.lines" :key="candidate.san" :class="{chosen:preview && i===choice}" @click="showLine(i)">
+                {{i+1}}. {{candidate.san}} <small>{{format(candidate.score)}}{{i && candidate.equal?' ≈':''}}</small>
+              </button>
+            </div>
             <div class="engine">
               <button
                 :aria-pressed="preview"
                 title="Toon beste zet vanuit de vorige stelling"
                 @click="
                   playing = false;
-                  preview = !preview;
+                  choice=0; preview = !preview;
                 "
               >
-                <Star /> {{ preview ? 'Gespeelde zet' : 'Beste zet' }}
+                <Star /> {{ tr(preview ? 'Gespeelde zet' : 'Beste zet') }}
                 {{ preview ? current.san : current.best }}
               </button>
               <span :title="line.join(' ')">{{ line.join(' ') }}</span>
             </div>
           </template>
           <template v-else
-            ><strong>Beginstelling</strong>
+            ><strong> {{ tr('Beginstelling') }} </strong>
             <p>
               Speel een zet op het bord om een eigen variant te verkennen. Met de pijltjestoetsen
               volg je de partij.
@@ -395,7 +416,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
         </section>
         <section class="evaluation">
           <div class="row">
-            <strong>Evaluatie</strong>
+            <strong> {{ tr('Evaluatie') }} </strong>
             <small v-if="hovered != null"
               >{{ hovered ? number(hovered) + moves[hovered - 1].san : 'Start' }} ·
               {{ format(scores[hovered]) }}</small
@@ -440,9 +461,9 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
           </div>
         </section>
         <div class="row caption">
-          <strong>Zetten</strong
-          ><button v-if="mistakes.length" @click="jump">
-            <Sparkles /> Volgend leerpunt <ChevronRight /></button
+          <strong> {{ tr('Zetten') }} </strong
+          ><button v-if="mistakes.length" :aria-label="tr('Vorig leerpunt')" @click="previousMistake"><ChevronLeft/></button><button v-if="mistakes.length" @click="jump">
+            <Sparkles /> {{ tr('Volgend leerpunt') }} <ChevronRight /></button
           ><small v-else>{{ moves.length }} halfzetten</small>
         </div>
         <div class="moves" ref="list">
@@ -464,449 +485,4 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
   </div>
 </template>
 
-<style scoped>
-.review {
-  --size: clamp(470px, calc(100dvh - 260px), 750px);
-  display: grid;
-  grid-template-columns: minmax(0, calc(var(--size) + 35px)) minmax(390px, 490px);
-  justify-content: center;
-  gap: 30px;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.arena {
-  position: relative;
-  min-width: 0;
-}
-.player,
-.controls,
-.transport,
-.row,
-.analysis header,
-.engine,
-.values,
-.captured,
-.group,
-.group strong {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.player {
-  height: 47px;
-  font-size: 14px;
-  padding-left: 35px;
-}
-.player strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 72px;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  background: #282f34;
-  color: #f1f3eb;
-  border-radius: 6px;
-  width: 29px;
-  height: 29px;
-  font-weight: 700;
-  flex: none;
-  border: 1px solid #838c933f;
-}
-.avatar.white {
-  background: #ebece6;
-  color: #24292c;
-}
-.avatar.turn {
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--accent);
-}
-.captured {
-  margin-left: auto;
-  gap: 0;
-  justify-content: flex-end;
-  padding-left: 9px;
-}
-.captured:not(:empty) { background: #85928d; border-radius: 4px; padding-right: 2px; }
-.captured img {
-  width: 20px;
-
-  margin-left: -9px;
-  filter: drop-shadow(0 0 1px #fff8);
-}
-.field {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 11px;
-}
-.meter {
-  display: flex;
-  position: relative;
-  flex-direction: column-reverse;
-  border-radius: 5px;
-  background: #313839;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.meter.reverse {
-  flex-direction: column;
-}
-.meter div {
-  background: #edeee5;
-  transition: height 0.25s;
-}
-.meter b {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 8px;
-  color: white;
-  writing-mode: vertical-rl;
-  font-size: 12px;
-}
-.meter .positive {
-  color: #1e2426;
-}
-.meter .top {
-  top: 8px;
-  bottom: auto;
-}
-.controls {
-  justify-content: space-between;
-  padding-left: 35px;
-  margin-top: 5px;
-}
-.controls button,
-.controls select {
-  min-width: 42px;
-  height: 39px;
-  padding: 0 8px;
-  justify-content: center;
-}
-.controls select {
-  width: auto;
-  font-size: 13px;
-}
-.transport {
-  gap: 3px;
-}
-.transport button {
-  width: clamp(45px, 5vw, 69px);
-}
-.return {
-  display: flex;
-  margin: 9px auto 0;
-}
-.analysis {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-  position: relative;
-  margin: 5px 0 0;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: 13px;
-  overflow: hidden;
-}
-.analysis header [role='group'] {
-  display: flex;
-}
-.analysis header {
-  justify-content: space-between;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
-  min-height: 53px;
-  font-size: 14px;
-}
-.analysis header button {
-  background: none;
-  border: none;
-  padding: 0 5px;
-  height: 52px;
-  border-radius: 0;
-  color: var(--muted);
-  margin-right: 12px;
-  font-weight: 650;
-}
-.analysis header .chosen {
-  color: var(--accent);
-  box-shadow: inset 0 -2px var(--accent);
-}
-.insight,
-.evaluation,
-.summary {
-  padding: 18px 21px;
-  border-bottom: 1px solid var(--line);
-}
-.insight {
-  min-height: 165px;
-  max-height: 265px;
-  overflow: auto;
-}
-.row {
-  justify-content: space-between;
-  font-size: 14px;
-  flex-wrap: wrap;
-}
-.played {
-  font-size: 21px;
-}
-.played small {
-  font-size: 16px;
-}
-.classification {
-  margin-right: auto;
-  font-size: 14px;
-}
-.review small {
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.values {
-  gap: 4px;
-  white-space: nowrap;
-}
-.values svg {
-  width: 13px;
-}
-.review p {
-  font-size: 14px;
-  line-height: 1.55;
-  margin: 12px 0 16px;
-  overflow-wrap: anywhere;
-}
-.engine button,
-.caption button {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  border: 0;
-  min-height: 32px;
-  font-size: 13px;
-  white-space: nowrap;
-  padding: 6px 9px;
-}
-.engine span {
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: auto;
-  scrollbar-width: thin;
-  color: var(--muted);
-}
-.engine button svg,
-.caption button svg {
-  width: 15px;
-  height: 15px;
-}
-.engine button:hover,
-.caption button:hover {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-.graph {
-  background: #384345;
-  margin-top: 11px;
-  height: clamp(64px, 9vh, 104px);
-  position: relative;
-  border-radius: 5px;
-  cursor: crosshair;
-  overflow: hidden;
-}
-.graph svg {
-  width: 100%;
-  height: 100%;
-}
-.graph span,
-.graph i {
-  position: absolute;
-  transform: translateX(-50%);
-}
-.graph span {
-  top: 0;
-  height: 100%;
-  border-left: 1px solid #82908d;
-}
-.graph .cursor {
-  border-left: 3px solid #05bb82;
-}
-.review i {
-  border-radius: 50%;
-  width: 8px;
-  height: 8px;
-  display: inline-block;
-  flex: none;
-}
-.graph i {
-  bottom: 4px;
-  box-shadow: 0 0 0 1px #2934326e;
-}
-.caption {
-  padding: 11px 21px 8px;
-}
-.caption button {
-  background: none;
-  padding: 4px;
-}
-.moves {
-  display: grid;
-  position: relative;
-  grid-template-columns: 44px 1fr 1fr;
-  padding: 0 16px 14px;
-  gap: 2px;
-  overflow: auto;
-  align-content: start;
-  height: 0;
-  flex: 1 1 0;
-  min-height: 150px;
-  scrollbar-width: thin;
-}
-.moves button {
-  justify-content: space-between;
-  font-size: 14px;
-  padding: 7px 12px;
-  min-height: 33px;
-  border-radius: 5px;
-  border: none;
-  background: none;
-}
-.moves button:hover,
-.group button:hover {
-  background: var(--line);
-}
-.moves .active,
-.moves .active:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-}
-.moves small {
-  align-self: center;
-  padding-left: 7px;
-}
-.summary {
-  height: 0;
-  flex: 1;
-  min-height: 410px;
-  overflow: auto;
-  overflow-wrap: anywhere;
-}
-.summary h2 {
-  margin: 7px 0;
-}
-.summary .row {
-  padding: 14px 0;
-  border-block: 1px solid var(--line);
-  margin-bottom: 15px;
-}
-.summary .row b {
-  color: var(--accent);
-  font-size: 22px;
-}
-.group {
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 14px;
-}
-.group strong {
-  width: 100%;
-  font-size: 14px;
-  margin-bottom: 3px;
-}
-.group button {
-  padding: 4px 7px;
-  font-size: 12px;
-  min-height: 28px;
-}
-@media (max-width: 1000px) {
-  .review {
-    gap: 15px;
-    grid-template-columns: minmax(0, 1fr) 370px;
-  }
-  .insight,
-  .evaluation {
-    padding: 13px 15px;
-  }
-  .caption {
-    padding: 8px 15px;
-  }
-  .transport button {
-    width: 38px;
-    min-width: 34px;
-  }
-}
-@media (max-width: 870px) {
-  .review {
-    display: block;
-    max-width: 620px;
-    margin: auto;
-  }
-  .analysis {
-    margin-top: 15px;
-  }
-  .summary {
-    flex: auto;
-    height: auto;
-  }
-  .moves {
-    flex: auto;
-    height: 250px;
-  }
-  .player {
-    padding-left: 25px;
-    height: 40px;
-    font-size: 13px;
-  }
-  .captured img {
-    width: 17px;
-  }
-  .field {
-    grid-template-columns: 19px minmax(0, 1fr);
-    gap: 6px;
-  }
-  .controls {
-    padding-left: 0;
-    gap: 2px;
-  }
-  .controls button,
-  .controls select {
-    min-width: 29px;
-    padding: 0 5px;
-  }
-  .transport button {
-    width: clamp(32px, 10vw, 50px);
-  }
-  .avatar {
-    width: 23px;
-    height: 23px;
-    border-radius: 4px;
-  }
-  .analysis header {
-    min-height: 43px;
-    padding: 0 10px;
-    flex-wrap: wrap;
-  }
-  .insight {
-    padding: 10px 12px;
-  }
-  .review p {
-    margin: 8px 0 10px;
-  }
-  .analysis header button {
-    height: 42px;
-  }
-  .insight {
-    min-height: 0;
-    max-height: none;
-  }
-  .meter b {
-    font-size: 11px;
-  }
-}
-</style>
+<style scoped src="./review.css"></style>

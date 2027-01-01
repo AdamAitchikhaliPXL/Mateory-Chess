@@ -114,6 +114,7 @@ def analyze(game: chess.pgn.Game, ms: int, progress, cancelled) -> list[dict]:
     if cancelled():
         raise CancelledError
     board = game.board()
+    clocks = [node.clock() for node in game.mainline()]
     results = []
     with session() as engine:
         previous = search(engine, board, ms)
@@ -132,6 +133,7 @@ def analyze(game: chess.pgn.Game, ms: int, progress, cancelled) -> list[dict]:
                 raise CancelledError
             board.pop()
             row = describe(board, move, previous, following, repetition)
+            row["clock"] = clocks[i-1]
             results.append(row)
             board.push(move)
             previous = following

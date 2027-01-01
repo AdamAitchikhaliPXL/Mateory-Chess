@@ -56,6 +56,10 @@ def parse_game(text: str) -> chess.pgn.Game:
         end = match.end()
         token = match.group()
         if match.lastgroup == "space":
+            if not depth and node is not game and token.startswith("{"):
+                clock = re.search(r"\[%clk (\d{1,3}:[0-5]\d:[0-5]\d(?:\.\d+)?)\]", token)
+                if clock:
+                    node.comment = clock[0]
             continue
         if result is not None:
             raise ValueError("Importeer precies één partij per keer.")

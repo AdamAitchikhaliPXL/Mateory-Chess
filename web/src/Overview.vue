@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr} from './i18n';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ArrowUpRight, Trash2, Download, RefreshCw, Target, ChevronRight, Plus } from '@lucide/vue';
@@ -16,6 +17,7 @@ import {
   clock,
 } from './library';
 import { settings, type Game } from './types';
+import PlayerProfile from './PlayerProfile.vue';
 import Trend from './Trend.vue';
 import Board from './Board.vue';
 import { DEFAULT_POSITION } from 'chess.js';
@@ -58,12 +60,18 @@ const tally = (s: string) => games.value.filter((g) => outcome(g) === s).length;
 const winrate = (arr: Game[]) =>
   pct((100 * arr.filter((g) => outcome(g) === 'Gewonnen').length) / arr.length);
 function groups(key: (g: Game) => string) {
-  return [...new Set(games.value.map(key))]
-    .map((k) => {
-      const arr = games.value.filter((g) => key(g) === k);
-      return { k, n: arr.length, win: winrate(arr), acc: pct(mean(arr.map(accuracy))) };
-    })
-    .sort((a, b) => b.n - a.n);
+  const buckets=new Map<string,Game[]>();
+  for(const game of games.value){
+    const name=key(game);
+    const group=buckets.get(name) ?? [];
+    group.push(game);
+    buckets.set(name,group);
+  }
+  const result=[];
+  for(const [k,arr] of buckets){
+    result.push({k,n:arr.length,win:winrate(arr),acc:pct(mean(arr.map(accuracy)))});
+  }
+  return result.sort((a,b)=>b.n-a.n);
 }
 const sections = computed(() => [
   { title: 'Kleur', rows: groups(color) },
@@ -93,21 +101,18 @@ function download(g: Game) {
     <h1>
       {{
         history
-          ? 'Partijen'
+          ? tr('Partijen')
           : stats
-            ? 'Statistieken'
-            : 'Welkom' + (settings.username ? ', ' + settings.username : '')
+            ? tr('Statistieken')
+            : tr('Welkom') + (settings.username ? ', ' + settings.username : '')
       }}
     </h1>
   </div>
   <section v-if="!games.length" class="columns panel empty">
     <div class="stack">
-      <h2>Ontdek je eerste leerpunten</h2>
-      <p>
-        Importeer een afgelopen partij. Bekijk de zetten met Stockfish en oefen de kansen die je
-        hebt gemist.
-      </p>
-      <RouterLink class="btn primary" to="/import"><Plus />Partij importeren</RouterLink>
+      <h2> {{ tr('Ontdek je eerste leerpunten') }} </h2>
+      <p> {{ tr('Importeer een afgelopen partij. Bekijk de zetten met Stockfish en oefen de kansen die je hebt gemist.') }} </p>
+      <RouterLink class="btn primary" to="/import"><Plus /> {{ tr('Partij importeren') }} </RouterLink>
     </div>
     <Board :fen="DEFAULT_POSITION" :flipped="false" locked />
   </section>
@@ -128,7 +133,7 @@ function download(g: Game) {
             ['Gemiste matroutes', moves.filter((m) => m.missedMate).length],
           ]"
         >
-          <small>{{ title }}</small><b>{{ value }}</b>
+          <small>{{ tr(title) }}</small><b>{{ value }}</b>
         </div>
       </section>
       <div class="columns">
@@ -141,60 +146,61 @@ function download(g: Game) {
             locked
           />
           <div class="stack">
-            <small class="eyebrow">Laatste analyse</small>
+            <small class="eyebrow"> {{ tr('Laatste analyse') }} </small>
             <h2>{{ opponent(latest) }}</h2>
             <span class="muted"
               >{{ latest.headers.Opening }} · {{ clock(latest.headers.TimeControl) }}</span
             >
             <RouterLink class="btn" :to="'/review/' + latest.id + '?ply=' + keyMove"
-              >Bekijk partij <ArrowUpRight
+              > {{ tr('Bekijk partij') }} <ArrowUpRight
             /></RouterLink>
           </div>
         </section>
         <section v-else class="panel stack">
-          <h2>Nauwkeurigheid per fase</h2>
+          <h2> {{ tr('Nauwkeurigheid per fase') }} </h2>
           <div v-for="phase in ['Opening', 'Middenspel', 'Eindspel']" class="row spread">
-            {{ phase }}
+            {{ tr(phase) }}
             <b>{{ pct(mean(moves.filter((m) => m.phase === phase).map((m) => m.accuracy))) }}</b>
           </div>
-          <h2>Terugkerende fouten</h2>
+          <h2> {{ tr('Terugkerende fouten') }} </h2>
           <div
             class="row spread"
             v-for="label in ['Blunder', 'Fout', 'Onnauwkeurigheid', 'Gemiste kans']"
           >
-            {{ label }}<b>{{ moves.filter((m) => m.label === label).length }}</b>
+            {{ tr(label) }}<b>{{ moves.filter((m) => m.label === label).length }}</b>
           </div>
         </section>
       </div>
       <div class="outcomes row">
         <span v-for="o in outcomes"
-          ><b>{{ tally(o) }}</b> {{ o.toLowerCase() }}</span
+          ><b>{{ tally(o) }}</b> {{ tr(o).toLowerCase() }}</span
         >
       </div>
+      <PlayerProfile v-if="stats"/>
       <div v-if="stats" class="breakdowns">
         <section v-for="s in sections" class="panel stack">
-          <h2>{{ s.title }}</h2>
-          <small>Partijen · winst · nauwkeurigheid</small>
+          <h2>{{ tr(s.title) }}</h2>
+          <small> {{ tr('Partijen · winst · nauwkeurigheid') }} </small>
           <div v-for="r in s.rows" class="row spread">
-            {{ r.k }} <b>{{ r.n }} · {{ r.win }} · {{ r.acc }}</b>
+            {{ tr(r.k) }} <b>{{ r.n }} · {{ r.win }} · {{ r.acc }}</b>
           </div>
         </section>
       </div>
     </template>
     <div v-else class="filters">
-      <input placeholder="Zoek tegenstander" v-model="q" aria-label="Tegenstander" />
-      <select v-model="side" aria-label="Kleur">
-        <option value="">Elke kleur</option>
-        <option>Wit</option>
-        <option>Zwart</option>
+      <input :placeholder="tr('Zoek tegenstander')" v-model="q" aria-label="Tegenstander" />
+      <select v-model="side" :aria-label="tr('Kleur')">
+        <option value=""> {{ tr('Elke kleur') }} </option>
+        <option value="Wit"> {{ tr('Wit') }} </option>
+        <option value="Zwart"> {{ tr('Zwart') }} </option>
       </select>
       <select v-model="result" aria-label="Resultaat">
-        <option value="">Elk resultaat</option>
-        <option v-for="o in outcomes">{{ o }}</option>
+        <option value=""> {{ tr('Elk resultaat') }} </option>
+        <option v-for="o in outcomes" :value="o">{{ tr(o) }}</option>
       </select>
       <input type="date" aria-label="Datum" v-model="date" />
       <select v-model="time" aria-label="Tempo">
-        <option value="">Elk tempo</option>
+        <option value=""> {{ tr('Elk tempo') }} </option>
         <option
           v-for="t in new Set(games.map((g) => g.headers.TimeControl).filter(Boolean))"
           :value="t"
@@ -204,18 +210,18 @@ function download(g: Game) {
       </select>
       <select v-model="sort" aria-label="Sortering">
         <option>Recent</option>
-        <option>Nauwkeurigheid</option>
-        <option>Fouten</option>
+        <option value="Nauwkeurigheid"> {{ tr('Nauwkeurigheid') }} </option>
+        <option value="Fouten"> {{ tr('Fouten') }} </option>
       </select>
     </div>
     <div :class="{ lower: !history && !stats }">
       <section class="panel stack">
         <div class="row spread">
-          <h2>{{ history ? 'Alle analyses' : 'Recente partijen' }}</h2>
-          <RouterLink v-if="!history" to="/history">Alles bekijken</RouterLink>
+          <h2>{{ tr(history ? 'Alle analyses' : 'Recente partijen') }}</h2>
+          <RouterLink v-if="!history" to="/history"> {{ tr('Alles bekijken') }} </RouterLink>
         </div>
         <p v-if="message" role="alert">{{ message }}</p>
-        <p v-if="!list.length">Geen partijen met deze filters.</p>
+        <p v-if="!list.length"> {{ tr('Geen partijen met deze filters.') }} </p>
         <div v-for="g in list" :key="g.id" class="game">
           <RouterLink :to="'/review/' + g.id" class="entry">
             <span class="disc" :class="{ white: g.white }" :title="color(g)"></span>
@@ -223,35 +229,35 @@ function download(g: Game) {
               ><b>{{ opponent(g) }}</b
               ><small>{{ g.headers.Date }} · {{ clock(g.headers.TimeControl) }}</small></span
             >
-            <span :class="outcome(g)">{{ outcome(g) }}</span>
-            <b title="Nauwkeurigheid">{{ pct(accuracy(g)) }}</b>
+            <span :class="outcome(g)">{{ tr(outcome(g)) }}</span>
+            <b :title="tr('Nauwkeurigheid')">{{ pct(accuracy(g)) }}</b>
             <small v-if="history || stats"
               >{{ errors(g) }} fouten · {{ count(g, 'Blunder') }} blunders</small
             >
             <ChevronRight
           /></RouterLink>
           <div class="row actions" v-if="history">
-            <RouterLink class="btn" title="Opnieuw analyseren" :to="'/import?id=' + g.id"
+            <RouterLink class="btn" :title="tr('Opnieuw analyseren')" :to="'/import?id=' + g.id"
               ><RefreshCw
             /></RouterLink>
-            <button title="PGN exporteren" @click="download(g)"><Download /></button>
-            <button title="Verwijderen" @click="remove(g)"><Trash2 /></button>
+            <button :title="tr('PGN exporteren')" @click="download(g)"><Download /></button>
+            <button :title="tr('Verwijderen')" @click="remove(g)"><Trash2 /></button>
           </div>
         </div>
       </section>
       <section v-if="!stats && !history" class="panel stack">
-        <h2 class="row"><Target />Jouw training</h2>
+        <h2 class="row"><Target /> {{ tr('Jouw training') }} </h2>
         <template v-if="tasks.length"
-          ><small>Begin bij je grootste nauwkeurigheidsverlies</small>
+          ><small> {{ tr('Begin bij je grootste nauwkeurigheidsverlies') }} </small>
           <RouterLink
             class="row spread lesson"
             v-for="cat in [...new Set(tasks.map((m) => m.puzzle))].slice(0, 4)"
             :to="'/training?category=' + cat"
-            >{{ cat }} <b>{{ tasks.filter((m) => m.puzzle === cat).length }}</b></RouterLink
+            >{{ tr(cat!) }} <b>{{ tasks.filter((m) => m.puzzle === cat).length }}</b></RouterLink
           >
-          <RouterLink class="btn primary" to="/training">Start training <ArrowUpRight /></RouterLink
+          <RouterLink class="btn primary" to="/training"> {{ tr('Start training') }} <ArrowUpRight /></RouterLink
         ></template>
-        <p v-else>Nog geen oefenstellingen gevonden.</p>
+        <p v-else> {{ tr('Nog geen oefenstellingen gevonden.') }} </p>
       </section>
     </div>
   </template>

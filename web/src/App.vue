@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr} from './i18n';
 import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
@@ -38,14 +39,14 @@ load();
       >
       <nav>
         <RouterLink v-for="[url, label, icon] in nav" :key="url" :to="url"
-          ><component :is="icon" />{{ label }}</RouterLink
+          ><component :is="icon" />{{ tr(label) }}</RouterLink
         >
       </nav>
-      <RouterLink to="/import" class="btn primary"><Plus />Nieuwe partij</RouterLink>
+      <RouterLink to="/import" class="btn primary"><Plus /> {{ tr('Nieuwe partij') }} </RouterLink>
     </div>
   </header>
   <main class="wrap">
-    <p v-if="state">{{ state }} <button v-if="state !== 'Laden…'" @click="load">Opnieuw</button></p>
+    <p v-if="state">{{ tr(state) }} <button v-if="state !== 'Laden…'" @click="load"> {{ tr('Opnieuw') }} </button></p>
     <div v-else-if="route.params.id && !game" class="panel">
       Partij niet gevonden. <RouterLink to="/history">Naar partijen</RouterLink>
     </div>

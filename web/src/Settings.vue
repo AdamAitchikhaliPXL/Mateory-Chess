@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr} from './i18n';
 import { settings as s } from './types';
 import Board from './Board.vue';
 import { DEFAULT_POSITION } from 'chess.js';
@@ -10,31 +11,32 @@ const toggles = [
 ] as const;
 </script>
 <template>
-  <h1>Instellingen</h1>
-  <p>Wijzigingen worden automatisch in deze browser bewaard.</p>
+  <h1> {{ tr('Instellingen') }} </h1>
+  <p> {{ tr('Wijzigingen worden automatisch in deze browser bewaard.') }} </p>
   <div class="columns">
     <section class="panel stack">
-      <h2>Profiel en analyse</h2>
-      <label>Chess.com-gebruikersnaam<input v-model.trim="s.username" maxlength="64" /></label>
+      <h2> {{ tr('Profiel en analyse') }} </h2>
+      <label> {{ tr('Chess.com-gebruikersnaam') }} <input v-model.trim="s.username" maxlength="64" /></label>
       <Profile v-model:color="s.color" v-model:ms="s.ms" />
-      <h2>Weergave</h2>
+      <h2> {{ tr('Weergave') }} </h2>
+      <label> {{ tr('Taal') }} <select v-model="s.language"><option value="nl">Nederlands</option><option value="en">English</option></select></label>
       <label
-        >Bord<select v-model="s.board">
-          <option value="green">Smaragd</option>
-          <option value="blue">Oceaan</option>
-          <option value="brown">Walnoot</option>
+        > {{ tr('Bord') }} <select v-model="s.board">
+          <option value="green"> {{ tr('Smaragd') }} </option>
+          <option value="blue"> {{ tr('Oceaan') }} </option>
+          <option value="brown"> {{ tr('Walnoot') }} </option>
         </select></label
       >
       <label
-        >Stukken<select v-model="s.pieces">
-          <option value="classic">Klassiek · Cburnett</option>
+        > {{ tr('Stukken') }} <select v-model="s.pieces">
+          <option value="classic"> {{ tr('Klassiek · Cburnett') }} </option>
           <option value="modern">Modern · Merida</option>
         </select></label
       >
       <label v-for="[k, name] in toggles" :key="k" class="row"
-        ><input type="checkbox" v-model="s[k]" />{{ name }}</label
+        ><input type="checkbox" v-model="s[k]" />{{ tr(name) }}</label
       >
-      <a href="/pieces/NOTICE.txt" target="_blank">Licenties schaakstukken</a>
+      <a href="/pieces/NOTICE.txt" target="_blank"> {{ tr('Licenties schaakstukken') }} </a>
     </section>
     <div><Board :fen="DEFAULT_POSITION" :flipped="s.color === 'black'" locked /></div>
   </div>

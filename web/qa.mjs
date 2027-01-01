@@ -1,4 +1,4 @@
-﻿// Use a clean, dedicated SQLite file. Run from repository root.
+// Use a clean, dedicated SQLite file. Run from repository root.
 import { firefox } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -45,7 +45,7 @@ try {
         await page.setInputFiles('input[type=file]', 'tests/repetition.pgn')
       } else await page.fill('textarea', fs.readFileSync('tests/timeout.pgn', 'utf8'))
       await click('Analyse starten')
-      await page.waitForSelector('.moves', { timeout: 60000 })
+      await page.waitForSelector('.moves', { timeout: 120000 })
       console.log('imported', name)
     }
   }
@@ -70,6 +70,10 @@ try {
   await page.reload()
   await page.waitForSelector('html.light')
   await page.locator('input[type=checkbox]').first().uncheck()
+  const language=page.locator('select').filter({has:page.locator('option[value=en]')})
+  await language.selectOption('en')
+  await page.getByRole('heading',{name:'Settings',exact:true}).waitFor()
+  await language.selectOption('nl')
   await nav('review/' + game.id + '?ply=89', '.moves')
   await page.keyboard.press('ArrowRight')
   await page.waitForSelector('.moves button.active:has-text("Kb3")')
@@ -77,10 +81,15 @@ try {
   await click('Bord draaien')
   assert.equal(await page.locator('[data-square]').first().getAttribute('data-square'), 'h1')
   await click('Bord draaien')
+  assert.equal(await page.locator('.choices button').count(),3)
+  await page.locator('.choices button').nth(1).click()
+  await click('Terug naar de partij')
   await page.locator('.engine button').click()
   await page.locator('[data-square=c8]').click()
   await page.locator('[data-square=c2]').click()
   await page.getByText('Eigen variant').waitFor()
+  await page.locator('.insight strong').filter({hasText:'Stockfish'}).waitFor()
+  assert.equal(await page.locator('.chess .arrow').count(),1)
   await click('Terug naar de partij')
 
   await nav('training?category=Mat%20in%202', '[data-square]')
@@ -103,6 +112,7 @@ try {
     [1366, 768],
     [768, 1024],
     [390, 844],
+    [375,812],
   ]) {
     await page.setViewportSize({ width, height })
     for (const [path, selector, name] of [

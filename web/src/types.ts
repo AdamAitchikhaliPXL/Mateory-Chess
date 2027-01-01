@@ -4,7 +4,22 @@ export interface Score {
   mate: number | null;
   winner?: string;
 }
+export interface Candidate {
+  san: string;
+  pv: string[];
+  depth: number;
+  score: Score;
+  equal: boolean;
+}
 export interface Move {
+  lines?: Candidate[];
+  pattern?: string;
+  detail?: string;
+  marks?: string[];
+  verified?: boolean;
+  clock?: number | null;
+  lost?: number;
+  offer?: number;
   san: string;
   uci: string;
   fen: string;
@@ -37,6 +52,7 @@ export interface Game {
 }
 const defaults = {
   username: 'chikhalii',
+  language: 'nl',
   color: 'auto',
   ms: 150,
   board: 'green' as 'green' | 'blue' | 'brown',
@@ -45,14 +61,19 @@ const defaults = {
   sound: false,
   light: false,
 };
+function savedSettings(){
+  try{return JSON.parse(localStorage.getItem('mateory') || '{}')}
+  catch{return {}}
+}
 export const settings = reactive<typeof defaults>({
   ...defaults,
-  ...JSON.parse(localStorage.getItem('mateory') || '{}'),
+  ...savedSettings(),
 });
 watch(
   settings,
   (s) => {
     localStorage.setItem('mateory', JSON.stringify(s));
+    document.documentElement.lang=s.language;
     document.documentElement.classList.toggle('light', s.light);
     document.documentElement.classList.toggle('still', !s.animation);
   },

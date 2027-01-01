@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr} from './i18n';
 import { ref } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { Upload, Search, ScanLine } from '@lucide/vue';
@@ -99,8 +100,8 @@ async function submit() {
 }
 </script>
 <template>
-  <h1>{{ existing ? 'Opnieuw analyseren' : 'Partij importeren' }}</h1>
-  <p>Analyseer een afgelopen partij met Stockfish op je eigen computer.</p>
+  <h1>{{ tr(existing ? 'Opnieuw analyseren' : 'Partij importeren') }}</h1>
+  <p> {{ tr('Analyseer een afgelopen partij met Stockfish op je eigen computer.') }} </p>
   <div class="columns">
     <section class="panel stack">
       <div v-if="!existing" class="row">
@@ -118,16 +119,16 @@ async function submit() {
       </div>
       <template v-if="tab === 'PGN'">
         <label
-          >Partijnotatie<textarea
+          > {{ tr('Partijnotatie') }} <textarea
             :readonly="loading || !!existing"
             v-model="pgn"
             maxlength="262144"
             rows="13"
-            placeholder="Plak hier één PGN met uitslag…"
+            :placeholder="tr('Plak hier één PGN met uitslag…')"
           ></textarea>
         </label>
         <label v-if="!existing" class="btn upload"
-          ><Upload />PGN-bestand kiezen<input
+          ><Upload /> {{ tr('PGN-bestand kiezen') }} <input
             type="file"
             accept=".pgn"
             :disabled="loading"
@@ -135,9 +136,9 @@ async function submit() {
         /></label>
       </template>
       <template v-else>
-        <label>Chess.com-gebruikersnaam<input v-model.trim="name" /></label>
+        <label> {{ tr('Chess.com-gebruikersnaam') }} <input v-model.trim="name" /></label>
         <label
-          >Partijlink (optioneel)<input
+          > {{ tr('Partijlink (optioneel)') }} <input
             v-model.trim="link"
             placeholder="https://www.chess.com/game/live/…"
         /></label>
@@ -146,7 +147,7 @@ async function submit() {
           Chess.com-API.</small
         >
         <button :disabled="loading" @click="search">
-          <Search />{{ loading ? 'Ophalen…' : 'Partijen ophalen' }}
+          <Search />{{ tr(loading ? 'Ophalen…' : 'Partijen ophalen') }}
         </button>
         <div class="stack results">
           <button
@@ -164,7 +165,7 @@ async function submit() {
       </template>
     </section>
     <section class="panel stack">
-      <h2>Analyse instellen</h2>
+      <h2> {{ tr('Analyse instellen') }} </h2>
       <fieldset class="stack" :disabled="loading">
         <Profile v-model:ms="ms" v-model:color="color" />
       </fieldset>
@@ -172,7 +173,7 @@ async function submit() {
       <template v-if="job">
         <progress :value="done" :max="total"></progress>
         <small>Stockfish analyseert · {{ done }} / {{ total }}</small
-        ><button @click="cancel">Annuleren</button>
+        ><button @click="cancel"> {{ tr('Annuleren') }} </button>
       </template>
       <button
         v-else
@@ -180,7 +181,7 @@ async function submit() {
         :disabled="!pgn.trim() || loading || tab !== 'PGN'"
         @click="submit"
       >
-        <ScanLine />{{ existing ? 'Analyse vervangen' : 'Analyse starten' }}
+        <ScanLine />{{ tr(existing ? 'Analyse vervangen' : 'Analyse starten') }}
       </button>
       <p v-if="error" role="alert">{{ error }}</p>
     </section>

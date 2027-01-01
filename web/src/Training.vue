@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {tr} from './i18n';
 import { ref, computed, watch } from 'vue';
 import { Chess } from 'chess.js';
 import { Lightbulb, RotateCcw, ArrowRight } from '@lucide/vue';
@@ -12,15 +13,17 @@ const history = ref<Attempt[]>([]);
 const error = ref('');
 const category = ref(String(useRoute().query.category || 'Alle'));
 const index = ref(0);
-const all = computed(() =>
-  games.value.flatMap((g) =>
-    g.moves.flatMap((m, i) =>
-      m.white === g.white && m.puzzle && m.puzzlePv?.length
-        ? [{ g, ply: i + 1, fen: g.moves[i - 1]?.fen || g.initial, cat: m.puzzle, pv: m.puzzlePv }]
-        : [],
-    ),
-  ),
-);
+const all = computed(()=>{
+  const tasks=[];
+  for(const g of games.value){
+    for(const [i,m] of g.moves.entries()){
+      if(m.white!==g.white || !m.puzzle || !m.puzzlePv?.length)continue;
+      const fen=g.moves[i-1]?.fen || g.initial;
+      tasks.push({g,ply:i+1,fen,cat:m.puzzle,pv:m.puzzlePv,lines:m.lines});
+    }
+  }
+  return tasks;
+});
 const categories = computed(() => ['Alle', ...new Set(all.value.map((p) => p.cat))]);
 const puzzles = computed(() =>
   all.value.filter((p) => category.value === 'Alle' || p.cat === category.value),
@@ -86,6 +89,17 @@ function move(uci: string) {
   const b = new Chess(fen.value);
   let pv = solution.value;
   b.move(uci);
+  if(step.value===0 && uci!==pv[0]){
+    const match=task.value.lines?.find(c=>c.equal && c.pv[0]===uci);
+    if(match){
+      const candidate=match.pv.slice(0,pv.length);
+      const test=new Chess(task.value.fen);
+      for(const m of candidate)test.move(m);
+      if(!task.value.cat.startsWith('Mat in') || test.isCheckmate()){
+        pv=alternative.value=candidate;
+      }
+    }
+  }
   if (
     uci !== pv[step.value] &&
     task.value.cat.startsWith('Mat in') &&
@@ -112,8 +126,9 @@ function move(uci: string) {
 }
 </script>
 <template>
-  <h1>Training</h1>
-  <p>
+  <h1> {{ tr('Training') }} </h1>
+  <p v-if="settings.language==='en'">{{all.filter(solved).length}} of {{all.length}} solved · {{history.length}} attempts</p>
+  <p v-else>
     {{ all.filter(solved).length }} van {{ all.length }} opgelost ·
     {{ history.filter((a) => a.correct).length }} geslaagd in {{ history.length }} {{ history.length === 1 ? "poging" : "pogingen" }}
   </p>
@@ -130,50 +145,49 @@ function move(uci: string) {
     />
     <section class="panel stack">
       <label
-        >Categorie<select v-model="category">
-          <option v-for="c in categories">{{ c }}</option>
+        > {{ tr('Categorie') }} <select v-model="category">
+          <option v-for="c in categories" :value="c">{{ tr(c) }}</option>
         </select></label
       >
       <template v-if="task">
         <small
-          >Puzzel {{ index + 1 }} / {{ puzzles.length }} ·
-          {{ solved(task) ? 'Opgelost' : 'Te oefenen' }}</small
+          >{{ tr('Puzzel') }} {{ index + 1 }} / {{ puzzles.length }} ·
+          {{ tr(solved(task) ? 'Opgelost' : 'Te oefenen') }}</small
         >
-        <h2>{{ task.cat }}</h2>
+        <h2>{{ tr(task.cat) }}</h2>
         <p>
-          <template v-if="finished">Oefening afgerond.</template
-          ><template v-else
+          <template v-if="finished"> {{ tr('Oefening afgerond.') }} </template
+          ><template v-else-if="settings.language==='en'">{{task.g.white?'White':'Black'}} to move against {{opponent(task.g)}}. Find the best continuation.</template><template v-else
             >{{ task.g.white ? 'Wit' : 'Zwart' }} aan zet tegen {{ opponent(task.g) }}. Vind
             {{ task.cat.startsWith('Mat in') ? 'de matroute' : 'de beste zet' }}.</template
           >
         </p>
-        <strong aria-live="polite">{{ feedback }}</strong>
+        <strong aria-live="polite">{{ tr(feedback) }}</strong>
         <p v-if="shown || finished">
-          {{ alternative.length ? 'Matvariant' : 'Stockfish' }} ·
+          {{ alternative.length ? 'Alternatief' : 'Stockfish' }} ·
           {{ notation(task.fen, solution).join(' ') }}
         </p>
         <div v-else class="row">
           <button @click="hint = true"><Lightbulb />Hint</button
-          ><button @click="shown = true">Oplossing</button>
+          ><button @click="shown = true"> {{ tr('Oplossing') }} </button>
         </div>
-        <button @click="reset"><RotateCcw />Opnieuw</button>
+        <button @click="reset"><RotateCcw /> {{ tr('Opnieuw') }} </button>
         <button
           class="primary"
           @click="
             index = (index + 1) % puzzles.length;
             reset();
           "
-        >
-          Volgende puzzel<ArrowRight />
+        > {{ tr('Volgende puzzel') }} <ArrowRight />
         </button>
         <RouterLink :to="'/review/' + task.g.id + '?ply=' + task.ply"
-          >Bekijk de gespeelde zet</RouterLink
+          > {{ tr('Bekijk de gespeelde zet') }} </RouterLink
         >
       </template>
     </section>
   </div>
   <div class="panel" v-else>
     Je krijgt oefeningen zodra Stockfish een leerpunt vindt in jouw zetten.
-    <RouterLink to="/import">Partij importeren</RouterLink>
+    <RouterLink to="/import"> {{ tr('Partij importeren') }} </RouterLink>
   </div>
 </template>

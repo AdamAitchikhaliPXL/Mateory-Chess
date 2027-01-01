@@ -6,7 +6,8 @@ import re
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from .insights import csv_text, profile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -76,6 +77,17 @@ def analyze_variation(request: Variation):
 def games():
     with Session(app.state.engine) as session:
         return db.library(session)
+
+
+@app.get("/api/profile")
+def personal_profile():
+    return profile(games())
+
+
+@app.get("/api/export.csv")
+def export_csv():
+    return Response(csv_text(games()), media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=mateory.csv"})
 
 
 @app.delete("/api/games/{game_id}")
