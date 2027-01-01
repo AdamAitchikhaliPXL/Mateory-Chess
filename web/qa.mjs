@@ -1,0 +1,116 @@
+// Use a clean, dedicated SQLite file. Run from repository root.
+import { firefox } from 'playwright'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const root = 'http://127.0.0.1:8765'
+const browser = await firefox.launch()
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(String(e)))
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text())
+})
+page.on('response', (r) => {
+  if (r.status() >= 400 && r.status() !== 422) errors.push(r.url() + ' ' + r.status())
+})
+page.on('requestfailed', (r) => {
+  if (!r.failure().errorText.includes('ABORT')) errors.push(r.url() + r.failure().errorText)
+})
+const click = (label) => page.getByRole('button', { name: label, exact: true }).first().click()
+const nav = async (path, selector) => {
+  await page.goto(root + '/#/' + path)
+  await page.locator(selector).first().waitFor()
+}
+const shot = async (name) => {
+  await page.waitForTimeout(300)
+  await page.screenshot({
+    path: 'docs/screens/' + name + '.png',
+    fullPage: page.viewportSize().width > 940,
+  })
+  const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  assert.ok(width <= 1, name + ' overflow ' + width)
+}
+page.setDefaultTimeout(9000)
+try {
+  await nav('', 'h1')
+  if (!(await (await page.request.get(root + '/api/games')).json()).length) {
+    await shot('empty')
+    for (const name of ['repetition', 'timeout']) {
+      await nav('import', 'textarea')
+      if (name === 'repetition') {
+        await page.fill('textarea', 'bad')
+        await click('Analyse starten')
+        await page.locator('[role=alert]').waitFor()
+        await page.setInputFiles('input[type=file]', 'tests/repetition.pgn')
+      } else await page.fill('textarea', fs.readFileSync('tests/timeout.pgn', 'utf8'))
+      await click('Analyse starten')
+      await page.waitForSelector('.moves', { timeout: 60000 })
+      console.log('imported', name)
+    }
+  }
+  const games = await (await page.request.get(root + '/api/games')).json()
+  const game = games.find((g) => g.headers.Black === 'jack-is-him-at')
+  assert.ok(game)
+  fs.writeFileSync('data/report.json', JSON.stringify(games))
+  await nav('history', '.entry')
+  await page.fill('input[placeholder*="Zoek"]', 'Ileryy')
+  assert.equal(await page.locator('.entry').count(), 1)
+  await nav('settings', 'input[type=checkbox]')
+  await page.locator('input[type=checkbox]').first().check()
+  await page.reload()
+  await page.waitForSelector('html.light')
+  await page.locator('input[type=checkbox]').first().uncheck()
+  await nav('review/' + game.id + '?ply=89', '.moves')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForSelector('.moves button.active:has-text("Kb3")')
+  await click('Vorige zet')
+  await click('Bord draaien')
+  assert.equal(await page.locator('[data-square]').first().getAttribute('data-square'), 'h1')
+  await click('Bord draaien')
+  await page.locator('.engine button').click()
+  await page.locator('[data-square=c8]').click()
+  await page.locator('[data-square=c2]').click()
+  await page.getByText('Eigen variant').waitFor()
+  await click('Terug naar de partij')
+  await page.route('**/api/attempts', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ json: {} }) : route.continue(),
+  )
+  await nav('training?category=Mat%20in%202', '[data-square]')
+  await click('Hint')
+  await shot('training')
+  await click('Oplossing')
+  await click('Opnieuw')
+  const current = await page.locator('a[href*="ply="]').getAttribute('href')
+  const [id, ply] = current.match(/\d+/g).map(Number)
+  const pv = games.find((g) => g.id === id).moves[ply - 1].puzzlePv
+  for (const move of pv.filter((_, i) => !(i % 2))) {
+    await page.locator('[data-square=' + move.slice(0, 2) + ']').click()
+    await page.locator('[data-square=' + move.slice(2, 4) + ']').click()
+  }
+  await page.getByText('Goed gevonden!').waitFor()
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const [path, selector, name] of [
+      ['', 'h1', 'dashboard'],
+      ['review/' + game.id + '?ply=89', '.moves', 'review'],
+      ['history', '.entry', 'history'],
+      ['import', 'textarea', 'import'],
+      ['stats', '.trend', 'stats'],
+      ['settings', 'input', 'settings'],
+      ['training', '[data-square]', 'practice'],
+    ]) {
+      await nav(path, selector)
+      await shot(name + '-' + width)
+    }
+  }
+  console.log('errors', errors)
+  assert.deepEqual(errors, [])
+} finally {
+  console.log(page.url(), errors)
+  await browser.close()
+}

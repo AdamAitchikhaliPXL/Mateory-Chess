@@ -16,7 +16,7 @@ if (!(Test-Mateory)) {
         $ready=($LASTEXITCODE -eq 0)
     }
     if (!$ready) { & ./setup.ps1 }
-    & $python -c "from src.api import app; from src.analysis import session; s=session(); e=s.__enter__(); print(e.id['name']); s.__exit__(None,None,None)"
+    & $python -c "from src.api import app; from src.analysis import check_engine; check_engine()"
     if ($LASTEXITCODE) {throw 'Controleer Stockfish en .env of voer setup.ps1 uit.'}
     $process=Start-Process -FilePath $python -ArgumentList '-m','src.serve' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput data/start.log -RedirectStandardError data/server.log
     for ($i=0; $i -lt 25; $i++) {

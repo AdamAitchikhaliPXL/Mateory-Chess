@@ -54,8 +54,40 @@ def test_regression(name,n,result):
     assert len(rows) == n
     assert all(a["after"] == b["before"] for a,b in zip(rows, rows[1:]))
     if n == 101:
-        assert rows[88]["before"]["mate"] == 2 and rows[88]["best"] == "Qc2+"
+        assert rows[88]["before"]["mate"] == 2 and rows[88]["best"] in {"Qc2+", "Qb7", "Qb8"}
         assert rows[88]["puzzle"] == "Mat in 2"
         assert rows[-1]["after"]["cp"] == 0
     else:
         assert any(m["before"]["mate"] for m in rows)
+
+
+def test_all_mates_in_two_on_move_45():
+    game = parse_game(Path("tests/repetition.pgn").read_text())
+    b = game.board()
+    for move in list(game.mainline_moves())[:88]:
+        b.push(move)
+    solutions = {}
+    for first in list(b.legal_moves):
+        san = b.san(first)
+        b.push(first)
+        lines = {}
+        for reply in list(b.legal_moves):
+            answer = b.san(reply)
+            b.push(reply)
+            mates = set()
+            for move in list(b.legal_moves):
+                b.push(move)
+                mate = b.is_checkmate()
+                b.pop()
+                if mate:
+                    mates.add(b.san(move))
+            b.pop()
+            if not mates:
+                break
+            lines[answer] = mates
+        else:
+            if lines:
+                solutions[san] = lines
+        b.pop()
+    assert set(solutions) == {"Qb7", "Qb8", "Qc2+"}
+    assert solutions["Qc2+"] == {"Ka1": {"Nb3#", "Qb1#"}, "Ka3": {"Qb3#"}}

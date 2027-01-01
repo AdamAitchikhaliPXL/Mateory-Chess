@@ -1,4 +1,4 @@
-﻿"""One bounded UCI session per game, one search per unique ply."""
+"""One bounded UCI session per game, one search per unique ply."""
 from concurrent.futures import CancelledError
 from contextlib import contextmanager, suppress
 import os
@@ -49,6 +49,11 @@ def session():
             engine.close()
     finally:
         SLOT.release()
+
+
+def check_engine():
+    with session() as engine:
+        print(engine.id["name"])
 
 
 def search(engine, board, ms):

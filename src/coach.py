@@ -1,4 +1,4 @@
-﻿"""Transparent heuristics. Scores are stored from White's point of view."""
+"""Transparent heuristics. Scores are stored from White's point of view."""
 from math import exp
 
 import chess
@@ -123,7 +123,7 @@ def explain(board, move, result, reply):
     elif reply and after.gives_check(reply):
         parts.append(f"Met {after.san(reply)} kan de tegenstander schaak geven.")
 
-    if move != best:
+    if move != best and not (result["missedMate"] or result["delayedMate"]):
         action = ""
         if board.is_capture(best):
             action += f" en slaat een {NAMES[capture(board, best)]}"
