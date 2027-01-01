@@ -1,6 +1,5 @@
 # Mateory Chess
 
-*Every move tells a story.*
 
 Een lokale Nederlandstalige schaaktrainer voor **afgelopen partijen**. Importeer je partij, onderzoek de grootste evaluatieverschillen en speel de gemiste kansen zelf uit. Er is geen account, betaalde API of externe AI nodig.
 
