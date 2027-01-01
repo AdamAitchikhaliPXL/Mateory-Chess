@@ -1,26 +1,14 @@
-import { createApp } from 'vue';
-import { createRouter, createWebHashHistory } from 'vue-router';
 import '@fontsource-variable/inter';
 import './theme.css';
-import App from './App.vue';
-import Overview from './Overview.vue';
-import ImportGame from './ImportGame.vue';
-import Settings from './Settings.vue';
-import Training from './Training.vue';
-import Review from './Review.vue';
 
-const router = createRouter({
-  history: createWebHashHistory(),
-  routes: [
-    { path: '/', component: Overview },
-    { path: '/history', component: Overview },
-    { path: '/stats', component: Overview },
-    { path: '/import', component: ImportGame },
-    { path: '/settings', component: Settings },
-    { path: '/training', component: Training },
-    { path: '/review/:id', component: Review },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
-  ],
-  scrollBehavior: () => ({ top: 0 }),
-});
-createApp(App).use(router).mount('#app');
+async function start() {
+  if (import.meta.env.MODE === 'browser') {
+    const { createApp } = await import('vue');
+    const { default: BrowserAnalysis } = await import('./BrowserAnalysis.vue');
+    document.querySelector('#app')!.className = 'wrap';
+    createApp(BrowserAnalysis).mount('#app');
+  } else {
+    await import('./local');
+  }
+}
+void start();

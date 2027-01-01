@@ -204,6 +204,82 @@ const english: Record<string, string> = {
   'Speel meer partijen om spelfasen te vergelijken.': 'Play more games to compare phases.',
   'Importeer een afgelopen partij. Bekijk de zetten met Stockfish en oefen de kansen die je hebt gemist.':
     'Import a completed game, review the moves with Stockfish and practise missed chances.',
+  Browseranalyse: 'Browser analysis',
+  'Browseranalyse mislukt.': 'Browser analysis failed.',
+  'Evaluatie voor wit': 'Evaluation for White',
+  'Speel op het bord of laad een PGN. Een eigen zet vervangt het vervolg. Er wordt niets opgeslagen.':
+    'Play on the board or load a PGN. Playing a move replaces the continuation. Nothing is saved.',
+  'PGN laden': 'Load PGN',
+  'Elke zet vertelt een verhaal.': 'Every move tells a story.',
+  Hervatten: 'Resume',
+  'Annuleren mislukt.': 'Cancellation failed.',
+  'Trainingshistoriek niet beschikbaar.': 'Practice history unavailable.',
+  'Poging niet opgeslagen.': 'Attempt not saved.',
+  'Geen evaluatie': 'No evaluation',
+  Grafiek: 'Chart',
+  Tegenstander: 'Opponent',
+  Resultaat: 'Result',
+  Datum: 'Date',
+  Tempo: 'Time control',
+  Sortering: 'Sort by',
+  'Geslagen stukken': 'Captured pieces',
+  'Evaluatie voor wit, vóór en na de zet': 'Evaluation for White before and after the move',
+  'Toon beste zet vanuit de vorige stelling': 'Show the best move from the previous position',
+  'Evaluatie vanuit wit': "Evaluation from White's perspective",
+  'Som van lokale dalingen na maximaal twee vervolgzetten, ook bij offers':
+    'Total material lost over up to two subsequent plies, including sacrifices',
+  'Partij tegen {name} met analyse en pogingen verwijderen?':
+    'Delete the game against {name}, including analysis and attempts?',
+  'Kan je partijen niet laden. Controleer de lokale server.':
+    'Unable to load games. Check the local server.',
+  'Lokale server niet beschikbaar.': 'Local server unavailable.',
+  'Ongeldige variant.': 'Invalid variation.',
+  'Wacht tot de analyse klaar is.': 'Wait for the analysis to finish.',
+  'Geen partij gevonden.': 'No game found.',
+  'Deze puzzel is niet beschikbaar.': 'This puzzle is unavailable.',
+  'Deze analyse is niet meer beschikbaar.': 'This analysis is no longer available.',
+  'Er loopt al een analyse. Wacht tot die klaar is.':
+    'An analysis is running. Please wait until it finishes.',
+  'Partij bestaat al met de andere kleur.': 'This game is already saved with the opposite colour.',
+  'Stockfish ontbreekt. Voer setup.ps1 uit.': 'Stockfish is missing. Run setup.ps1.',
+  'Stockfish reageert niet op tijd. Probeer een sneller profiel.':
+    'Stockfish timed out. Try a faster profile.',
+  'Analyse mislukt. Controleer Stockfish en de lokale database.':
+    'Analysis failed. Check Stockfish and the local database.',
+  'Deze speler of dit archief is niet gevonden.': 'Player or archive not found.',
+  'Chess.com is tijdelijk overbelast. Probeer later opnieuw.':
+    'Chess.com is busy. Try again later.',
+  'Dit maandarchief is te groot. Importeer een PGN.':
+    'This monthly archive is too large. Import a PGN.',
+  'Ongeldige Chess.com-gebruikersnaam.': 'Invalid Chess.com username.',
+  'Kies een geldige maand.': 'Choose a valid month.',
+  'Wacht even voor je opnieuw zoekt.': 'Wait before searching again.',
+  'Chess.com is niet bereikbaar of gaf een ongeldig antwoord.':
+    'Chess.com is unavailable or returned an invalid response.',
+  'Gebruik één PGN-tekstbestand van maximaal 256 KiB.': 'Use one PGN text file up to 256 KiB.',
+  'Dubbele PGN-kopregel.': 'Duplicate PGN header.',
+  'Alleen standaardschaak wordt ondersteund.': 'Only standard chess is supported.',
+  'Ongeldige beginstelling.': 'Invalid starting position.',
+  'Controleer de accolades in het commentaar.': 'Check the braces around comments.',
+  'Importeer precies één partij per keer.': 'Import one game at a time.',
+  'Controleer de haakjes rond de varianten.': 'Check parentheses around variations.',
+  'Maximaal 500 halve zetten per partij.': 'Maximum 500 plies per game.',
+  'Er staan zetten na het einde van de partij.': 'There are moves after the game ends.',
+  'Geen geldige zettenreeks. Controleer de PGN.': 'Invalid move sequence. Check the PGN.',
+  'Uitslag in de kop en zettenlijst verschilt.': 'The header and move list results differ.',
+  'Alleen afgelopen partijen met uitslag zijn toegestaan.':
+    'Only completed games with a result are allowed.',
+  'De uitslag klopt niet met de eindstelling.': 'The result conflicts with the final position.',
+  'Alleen lokale toegang.': 'Local access only.',
+  'Gebruik JSON.': 'Use JSON.',
+  'Te groot verzoek. Maximaal 256 KiB PGN.': 'Request too large. PGN limit is 256 KiB.',
+  'Controleer je invoer, de PGN en de analysetijd (20–2000 ms).':
+    'Check your input, PGN and analysis time (20\u20132000 ms).',
+  Onbekend: 'Unknown',
+  Mat: 'Mate',
+  nieuw: 'new',
+  bestaand: 'saved',
+  mislukt: 'failed',
 };
 export function tr(text: string) {
   if (settings.language === 'en' && text.startsWith('Ongeldige zet bij halve zet '))
@@ -212,14 +288,46 @@ export function tr(text: string) {
 }
 export function advice(m: Move) {
   if (settings.language !== 'en') return [m.coach, m.detail].filter(Boolean).join(' ');
+  if (m.pattern === 'Pat') return 'Stalemate. The opponent has no legal move and is not in check.';
+  if (m.pattern === 'Schaakmat') {
+    if (m.detail?.includes('Stikmat'))
+      return 'Smothered mate. A knight checks the king trapped by its own pieces.';
+    if (m.detail?.includes('Dubbel')) return 'Double check delivers mate.';
+    return 'Checkmate. There is no legal defence.';
+  }
   const parts = [];
+  if (m.coach.includes('derde keer')) parts.push('Threefold repetition ended the game in a draw.');
+  if (m.coach.includes('te weinig materiaal')) return 'Draw by insufficient material.';
+  if (m.label === 'Briljant')
+    parts.push('A material sacrifice leads to mate. The other candidates show no mate for you.');
+  if (m.label === 'Geforceerde zet') parts.push('This was the only legal move.');
+  if (m.label === 'Gelijkwaardig') parts.push('This move is nearly as strong as the top choice.');
+  if (m.delayedMate) parts.push('The move delays mate to ' + Math.abs(m.after.mate!) + ' moves.');
+  if (m.detail?.includes('remiseclaim')) parts.push('A draw can be claimed.');
+  if (m.puzzle === 'Gemiste materiaalwinst') parts.push('The best line wins material.');
+  if (m.san.endsWith('+')) parts.push('Check.');
+  if (m.san.startsWith('O-O')) parts.push('Castling also moves the rook.');
+  if (m.san.includes('=')) parts.push('The pawn promotes to ' + m.san.split('=')[1][0] + '.');
   if (m.missedMate) parts.push('A mate in ' + Math.abs(m.before.mate!) + ' was available.');
   if (m.allowedMate) parts.push('Your opponent can now mate in ' + Math.abs(m.after.mate!) + '.');
   if (m.before.mate && !m.missedMate)
     parts.push('Mate in ' + Math.abs(m.before.mate) + ' for ' + m.before.winner + '.');
-  if (m.pattern) parts.push(tr(m.pattern) + ' ' + (m.marks ?? []).join(', ') + '.');
+  const [target, attacker] = m.marks ?? [];
+  if (m.pattern === 'Gedekt doel' || m.pattern === 'Ongedekt doel') {
+    parts.push(
+      'The piece on ' + attacker + ' can capture on ' + target + '. ' + tr(m.pattern) + '.',
+    );
+  } else if (m.pattern === 'Penning')
+    parts.push('The piece on ' + target + ' is pinned to the king.');
+  else if (m.pattern === 'Ontdekte aanval')
+    parts.push('Discovered attack from ' + target + ' on ' + attacker + '.');
+  else if (m.pattern === 'Koningsveiligheid')
+    parts.push('The king on ' + target + ' is vulnerable to check.');
+  else if (m.pattern) parts.push(tr(m.pattern) + ' ' + (m.marks ?? []).join(', ') + '.');
   if (m.lost) parts.push('The short reply line costs ' + m.lost + ' material points.');
   if (m.drop) parts.push('Estimated score dropped by ' + m.drop + ' percentage points.');
-  parts.push('Stockfish prefers ' + m.best + '.');
+  parts.push(
+    m.san === m.best ? 'This is the top choice of Stockfish.' : 'Stockfish prefers ' + m.best + '.',
+  );
   return parts.join(' ');
 }

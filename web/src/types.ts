@@ -38,6 +38,7 @@ export interface Move {
   puzzlePv?: string[];
   depth: number;
   drop: number;
+  delayedMate?: boolean;
   missedMate: boolean;
   allowedMate: boolean;
 }
@@ -51,7 +52,7 @@ export interface Game {
   moves: Move[];
 }
 const defaults = {
-  username: 'chikhalii',
+  username: import.meta.env.MODE === 'browser' ? '' : 'chikhalii',
   language: 'nl',
   sync: false,
   color: 'auto',

@@ -1,3 +1,28 @@
+# Overdracht · derde ontwikkelronde · 1 januari 2027
+
+Werkmap C:/dev/mateory-chess. Blijf op feat/analyse-verbeteren. Beginpunt 0f786a0. Controleer git status -sb en git log -3 --oneline. Alleen Nederlandse commits, geen merge, geen deployment, geen Cloudflare-account, geen stageprojecten, €0. Stop bij 10% resterende vijf-uurscapaciteit indien zichtbaar.
+
+## Actuele stand
+
+- Lokale Python-app opnieuw gestart via start.ps1 -NoBrowser op http://127.0.0.1:8765. Geen migratie of heranalyse van de persoonlijke bibliotheek. Kies Opnieuw analyseren voor de nieuwe tactiekregels. Gebruik stop.ps1 vóór backendwerk.
+- Review gebruikt gedeelde materiaalberekening, één index voor de basisstelling en aparte pijllogica. Import scheidt zoekresultaten, voortgang en polling. Hervatten werkt zolang de importpagina openblijft. Annuleren en hervatten met twee nieuwe PGN's en hergebruik van twee bestaande partijen zijn getest met gesimuleerde archieven.
+- NL/EN uitgebreid voor foutmeldingen, schermlezers, samenvatting en coach. Engels vat de feiten samen. PGN-velden blijven in de brontaal. Matverificatie vereist dezelfde eerste zet en matscore. Briljant controleert alle getoonde alternatieven, legaal offer, matlengte en antwoord. De beperkte zoekduur blijft een bron van variatie.
+- Nieuwe partij → Browseranalyse opent /#/browser. Stockfish.js 18.0.0 Lite single draait in een Web Worker. Statische proef met één stelling tegelijk en PGN-navigatie. Windows blijft Stockfish 19 gebruiken. Lees docs/CLOUDFLARE_DEPLOYMENT.md voor de API-inventaris en broncontrole.
+
+## Controles vanuit de projectmap
+
+- .venv/Scripts/python -m pytest -q gaf 40 geslaagd en één bestaande Starlette-waarschuwing over httpx. pip check en compileall geslaagd.
+- npm.cmd --prefix web run build en npm.cmd --prefix web run build:browser geslaagd met vue-tsc. node web/qa-browser.mjs controleerde zonder API de openingsstelling, mat voor zwart, terugbladeren en taalwissel.
+- .venv/Scripts/python qa.py geslaagd in Firefox met tijdelijke SQLite. Acht pagina's op 1920×1080, 1366×768, 768×1024, 390×844 en 375×812. Geen onverwachte fouten of horizontale overflow. 44 screenshots onder data/qa-screens. Visuele controle van desktop en mobiel via emulatie.
+
+## Volgende ronde
+
+Begin met volledige browseranalyse per halfzet en vergelijk beide voorbeeldpartijen met Python. Voeg daarna IndexedDB, review, training en statistieken toe. Voor lokaal gebruik blijven paginering van /api/games en hervatten na herladen open. Controleer een fysieke telefoon, een schone Windows-installatie, de corresponderende enginebron en afscherming vóór eventuele distributie. Geen publicatie zonder afzonderlijke toestemming.
+
+---
+
+## Historische overdracht
+
 # Overdracht · tweede ontwikkelronde
 
 ## Actuele stand

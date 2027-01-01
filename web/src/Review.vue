@@ -17,9 +17,9 @@ import {
   Sparkles,
 } from '@lucide/vue';
 import { type Game, type Score, settings } from './types';
-import { pieceImage, notation, playClick } from './boardUtils';
+import { materialAfter, pieceImage, notation, playClick } from './boardUtils';
 import { format, level, colors, tint, badges } from './evaluation';
-import { api } from './library';
+import { api, mean, pct } from './library';
 import type { Candidate } from './types';
 import Board from './Board.vue';
 
@@ -39,7 +39,8 @@ const current = computed(() => moves.value[ply.value - 1]);
 function at(n: number) {
   return moves.value[n - 1]?.fen ?? props.game.initial;
 }
-const base = computed(() => at(ply.value - Number(preview.value)));
+const basePly = computed(() => (preview.value ? ply.value - 1 : ply.value));
+const base = computed(() => at(basePly.value));
 const position = computed(() => {
   const board = new Chess(base.value);
   branch.value.forEach((move) => board.move(move));
@@ -64,7 +65,7 @@ watch(
       try {
         const result = await api('variation', {
           game: props.game.id,
-          ply: ply.value - Number(preview.value),
+          ply: basePly.value,
           moves: branch.value,
         });
         if (active) {
@@ -88,13 +89,15 @@ function showLine(index: number) {
   preview.value = true;
 }
 
+const suggestedMove = computed(() => {
+  if (branch.value.length) return analysis.value?.lines[0]?.pv[0];
+  if (preview.value) return selectedLine.value?.pv[0] ?? current.value?.pv[0];
+});
 const last = computed(
   () => branch.value.at(-1) ?? (preview.value ? undefined : current.value?.uci),
 );
 const scores = computed(() => [moves.value[0].before, ...moves.value.map((m) => m.after)]);
-const score = computed(
-  () => analysis.value?.score ?? scores.value[ply.value - Number(preview.value)],
-);
+const score = computed(() => analysis.value?.score ?? scores.value[basePly.value]);
 const first = computed(() => {
   const fields = props.game.initial.split(' ');
   return (Number(fields[5]) - 1) * 2 + Number(fields[1] === 'b');
@@ -121,33 +124,19 @@ const mine = computed(() =>
 );
 const mistakes = computed(() => mine.value.filter((m) => colors[m.label]));
 const worst = computed(() => [...mistakes.value].sort((a, b) => a.accuracy - b.accuracy)[0]);
-const groups = computed(() =>
-  [...new Set(mine.value.map((m) => m.label))].map((label) => ({
-    label,
-    entries: mine.value.filter((m) => m.label === label),
-  })),
-);
-const accuracy = computed(() =>
-  mine.value.length
-    ? Math.round(mine.value.reduce((sum, m) => sum + m.accuracy, 0) / mine.value.length) + '%'
-    : '–',
-);
-
-// Replay once for captures, including en passant and promoted pieces.
+const groups = computed(() => {
+  const groups = new Map<string, typeof mine.value>();
+  for (const move of mine.value) {
+    const entries = groups.get(move.label) ?? [];
+    entries.push(move);
+    groups.set(move.label, entries);
+  }
+  return Array.from(groups, ([label, entries]) => ({ label, entries }));
+});
+const accuracy = computed(() => pct(mean(mine.value.map((move) => move.accuracy))));
 const captures = computed(() => {
-  const board = new Chess(props.game.initial);
-  const captured: Record<string, string[]> = { w: [], b: [] };
-  const played = moves.value.slice(0, ply.value - Number(preview.value)).map((m) => m.uci);
-  for (const move of [...played, ...branch.value]) {
-    const m = board.move(move);
-    if (m.captured)
-      captured[m.color].push((m.color === 'w' ? 'b' : 'w') + m.captured.toUpperCase());
-  }
-  let balance = 0;
-  for (const p of board.board().flat()) {
-    if (p) balance += (p.color === 'w' ? 1 : -1) * { p: 1, b: 3, n: 3, r: 5, q: 9, k: 0 }[p.type];
-  }
-  return { captured, balance };
+  const played = moves.value.slice(0, basePly.value).map((move) => move.uci);
+  return materialAfter(props.game.initial, [...played, ...branch.value]);
 });
 const players = computed(() =>
   [flipped.value, !flipped.value].map((white) => {
@@ -166,7 +155,8 @@ function go(n: number, auto = false) {
   if (!auto || n >= moves.value.length) playing.value = false;
   branch.value = [];
   choice.value = 0;
-  preview.value = summary.value = false;
+  preview.value = false;
+  summary.value = false;
   const destination = Math.max(0, Math.min(moves.value.length, n));
   if (settings.sound && ply.value !== destination) playClick();
   ply.value = destination;
@@ -181,7 +171,8 @@ function jump() {
   if (next) go(next.n);
 }
 function variation(move: string) {
-  playing.value = summary.value = false;
+  playing.value = false;
+  summary.value = false;
   if (branch.value.length >= 40) {
     status.value = 'Maximaal 40 halfzetten.';
     return;
@@ -253,7 +244,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
           }}</span>
           <strong>{{ player.name }}</strong>
           <small v-if="player.rating">{{ player.rating }}</small>
-          <div class="captured" title="Geslagen stukken">
+          <div class="captured" :title="tr('Geslagen stukken')">
             <img
               v-for="(piece, j) in player.pieces"
               :key="j"
@@ -268,7 +259,9 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
             class="meter"
             :class="{ reverse: flipped }"
             :title="
-              branch.length && !analysis ? 'Geen evaluatie' : 'Evaluatie voor wit ' + format(score)
+              branch.length && !analysis
+                ? tr('Geen evaluatie')
+                : tr('Evaluatie voor wit') + ' ' + format(score)
             "
           >
             <div v-if="!branch.length || analysis" :style="{ height: level(score) + '%' }"></div>
@@ -285,13 +278,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
             :fen="position.fen()"
             :flipped="flipped"
             :last="last"
-            :arrow="
-              branch.length
-                ? analysis?.lines[0]?.pv[0]
-                : preview
-                  ? (selectedLine?.pv[0] ?? current?.pv[0])
-                  : undefined
-            "
+            :arrow="suggestedMove"
             :marks="!preview && !branch.length ? current?.marks : []"
             :badge="current && !preview && !branch.length ? badges[current.label] : ''"
             :tone="current ? tint(current.label) : ''"
@@ -348,7 +335,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
             <StepForward />
           </button>
         </div>
-        <select aria-label="Afspeelsnelheid" v-model="speed">
+        <select :aria-label="tr('Afspeelsnelheid')" v-model="speed">
           <option v-for="s in [0.5, 1, 1.5, 2, 3]" :key="s" :value="s">{{ s }}×</option>
         </select>
       </div>
@@ -381,8 +368,9 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
         <h2>{{ game.headers.White }} – {{ game.headers.Black }}</h2>
         <p>{{ game.headers.Termination }}</p>
         <p>
-          {{ game.headers.Opening }} · {{ mistakes.length }} {{ tr('leerpunten') }} ·
-          {{ mine.filter((m) => m.missedMate).length }} gemiste matroutes
+          {{ tr(game.headers.Opening || 'Onbekend') }} · {{ mistakes.length }}
+          {{ tr('leerpunten') }} · {{ mine.filter((m) => m.missedMate).length }}
+          {{ tr('gemiste matroutes') }}
         </p>
         <div class="row">
           <strong>{{ tr('Nauwkeurigheid als') }} {{ tr(game.white ? 'Wit' : 'Zwart') }}</strong
@@ -436,7 +424,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
               <b class="classification" :style="{ color: tint(current.label) }">{{
                 tr(current.label)
               }}</b>
-              <small class="values" title="Evaluatie voor wit, vóór en na de zet"
+              <small class="values" :title="tr('Evaluatie voor wit, vóór en na de zet')"
                 >{{ format(current.before) }} <ArrowRight /> {{ format(current.after) }}</small
               >
             </div>
@@ -456,7 +444,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
             <div class="engine">
               <button
                 :aria-pressed="preview"
-                title="Toon beste zet vanuit de vorige stelling"
+                :title="tr('Toon beste zet vanuit de vorige stelling')"
                 @click="
                   playing = false;
                   choice = 0;
@@ -495,7 +483,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
           <div
             class="graph"
             role="slider"
-            aria-label="Evaluatie vanuit wit"
+            :aria-label="tr('Evaluatie vanuit wit')"
             :aria-valuenow="ply"
             aria-valuemin="0"
             :aria-valuemax="moves.length"
@@ -544,7 +532,7 @@ onUnmounted(() => window.removeEventListener('keydown', keys));
             <button
               :class="{ active: ply === i + 1 }"
               @click="go(i + 1)"
-              :title="m.label + ' · ' + format(m.after)"
+              :title="tr(m.label) + ' · ' + format(m.after)"
               :aria-current="ply === i + 1 ? 'step' : undefined"
             >
               {{ m.san }} <i v-if="colors[m.label]" :style="{ background: tint(m.label) }"></i>

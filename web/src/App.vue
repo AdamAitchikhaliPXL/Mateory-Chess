@@ -50,7 +50,7 @@ load();
       {{ tr(state) }} <button v-if="state !== 'Laden…'" @click="load">{{ tr('Opnieuw') }}</button>
     </p>
     <div v-else-if="route.params.id && !game" class="panel">
-      Partij niet gevonden. <RouterLink to="/history">{{ tr('Naar partijen') }}</RouterLink>
+      {{ tr('Partij niet gevonden.') }} <RouterLink to="/history">{{ tr('Naar partijen') }}</RouterLink>
     </div>
     <RouterView v-else v-slot="{ Component }"
       ><component :is="Component" :key="route.fullPath" v-bind="game ? { game } : {}"

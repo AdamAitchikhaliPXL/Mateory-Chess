@@ -10,7 +10,8 @@ const router = useRouter();
 const id = useRoute().query.id;
 const existing = games.value.find((g) => g.id === Number(id));
 const pgn = ref(existing?.pgn || '');
-const color = ref(existing ? (existing.white ? 'white' : 'black') : settings.color);
+const color = ref(settings.color);
+if (existing) color.value = existing.white ? 'white' : 'black';
 const ms = ref(existing?.ms || settings.ms);
 const name = ref(settings.username);
 const tab = ref('PGN');
@@ -22,6 +23,17 @@ const months = ref<string[]>([]);
 const month = ref('');
 const batch = ref('');
 const summary = ref('');
+const remaining = ref<ArchiveGame[]>([]);
+function resetSearch() {
+  found.value = [];
+  remaining.value = [];
+  summary.value = '';
+}
+function selectGame(game: ArchiveGame) {
+  pgn.value = game.pgn;
+  tab.value = 'PGN';
+  color.value = 'auto';
+}
 let stopped = false;
 
 async function getMonths() {
@@ -30,6 +42,7 @@ async function getMonths() {
   try {
     if (!/^[a-z0-9_-]{1,32}$/i.test(name.value)) throw Error('Controleer je gebruikersnaam.');
     months.value = await api('chess/' + name.value + '?month=index');
+    // De lokale API accepteert één archiefaanvraag per twee seconden.
     await new Promise((resolve) => setTimeout(resolve, 2000));
   } catch (e) {
     error.value = (e as Error).message;
@@ -51,7 +64,7 @@ const done = ref(0),
 async function search() {
   loading.value = true;
   error.value = '';
-  found.value = [];
+  resetSearch();
   try {
     if (!/^[a-z0-9_-]{1,32}$/i.test(name.value)) throw Error('Vul een geldige gebruikersnaam in.');
     const match = link.value.match(
@@ -94,36 +107,38 @@ async function cancel() {
     error.value = 'Annuleren mislukt.';
   }
 }
-async function queue(limit: number) {
+async function queue(limit: number, resume = false) {
   stopped = false;
   loading.value = true;
   error.value = '';
   summary.value = '';
-  const items = found.value.slice(0, limit);
-  let imported = 0,
-    cached = 0,
-    failed = 0;
+  if (!resume) remaining.value = found.value.slice(0, limit);
+  const items = [...remaining.value];
+  let imported = 0;
+  let cached = 0;
+  let failed = 0;
   try {
     for (const [index, item] of items.entries()) {
       if (stopped) break;
       batch.value = index + 1 + ' / ' + items.length;
       try {
         const result = await run(item.pgn, true);
+        remaining.value = remaining.value.filter((game) => game.url !== item.url);
         if (result.cached) cached++;
         else imported++;
       } catch (e) {
-        if (!stopped) {
-          failed++;
-          error.value = (e as Error).message;
-        }
+        if (stopped) break;
+        failed++;
+        error.value = (e as Error).message;
         if (failed >= 3) break;
       }
     }
     await reload();
-    summary.value =
-      settings.language === 'en'
-        ? imported + ' new · ' + cached + ' saved · ' + failed + ' failed'
-        : imported + ' nieuw · ' + cached + ' bestaand · ' + failed + ' mislukt';
+    summary.value = [
+      imported + ' ' + tr('nieuw'),
+      cached + ' ' + tr('bestaand'),
+      failed + ' ' + tr('mislukt'),
+    ].join(' · ');
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -147,9 +162,8 @@ async function submit() {
   }
 }
 async function run(text: string, automatic: boolean) {
-  loading.value = true;
-  error.value = '';
   done.value = 0;
+  total.value = 1;
   try {
     const result = await api('jobs', {
       pgn: text,
@@ -160,22 +174,28 @@ async function run(text: string, automatic: boolean) {
     });
     job.value = result.id;
     if (stopped) await cancel();
-    while (true) {
-      const status = await api('jobs/' + job.value);
-      done.value = status.done;
-      total.value = status.total;
-      if (status.error) throw Error(status.error);
-      if (status.game) return { game: status.game, cached: result.cached };
-      await new Promise((resolve) => setTimeout(resolve, 400));
-    }
+    return await waitForGame(result.cached);
   } finally {
     job.value = '';
+  }
+}
+async function waitForGame(cached: boolean) {
+  while (true) {
+    const status = await api('jobs/' + job.value);
+    done.value = status.done;
+    total.value = status.total;
+    if (status.error) throw Error(status.error);
+    if (status.game) return { game: status.game, cached };
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
 }
 </script>
 <template>
   <h1>{{ tr(existing ? 'Opnieuw analyseren' : 'Partij importeren') }}</h1>
   <p>{{ tr('Analyseer een afgelopen partij met Stockfish op je eigen computer.') }}</p>
+  <p>
+    <RouterLink to="/browser">{{ tr('Browseranalyse') }} · Stockfish WebAssembly</RouterLink>
+  </p>
   <div class="columns">
     <section class="panel stack">
       <div v-if="!existing" class="row">
@@ -215,18 +235,22 @@ async function run(text: string, automatic: boolean) {
             @input="
               months = [];
               month = '';
-              found = [];
+              resetSearch();
             "
             v-model.trim="name"
         /></label>
         <label>
           {{ tr('Partijlink (optioneel)') }}
-          <input v-model.trim="link" placeholder="https://www.chess.com/game/live/…"
+          <input
+            :disabled="loading"
+            @input="resetSearch"
+            v-model.trim="link"
+            placeholder="https://www.chess.com/game/live/…"
         /></label>
         <button :disabled="loading" @click="getMonths">{{ tr('Archief ophalen') }}</button>
         <label v-if="months.length"
           >{{ tr('Maand') }}
-          <select v-model="month" :disabled="loading" @change="found = []">
+          <select v-model="month" :disabled="loading" @change="resetSearch">
             <option value="">{{ tr('Nieuwste partijen') }}</option>
             <option v-for="m in months">{{ m }}</option>
           </select>
@@ -242,18 +266,12 @@ async function run(text: string, automatic: boolean) {
         <button v-if="found.length" :disabled="loading" @click="queue(found.length)">
           {{ tr('Partijen in wachtrij') }} · {{ found.length }}
         </button>
-        <p v-if="summary">{{ summary }}</p>
+        <button v-if="remaining.length && !loading" @click="queue(remaining.length, true)">
+          {{ tr('Hervatten') }} · {{ remaining.length }}
+        </button>
+        <p role="status" v-if="summary">{{ summary }}</p>
         <div class="stack results">
-          <button
-            v-for="g in found"
-            :disabled="loading"
-            :key="g.url"
-            @click="
-              pgn = g.pgn;
-              tab = 'PGN';
-              color = 'auto';
-            "
-          >
+          <button v-for="g in found" :disabled="loading" :key="g.url" @click="selectGame(g)">
             {{ g.white }} – {{ g.black }} · {{ g.url.split('/').pop() }}
           </button>
         </div>
@@ -264,7 +282,9 @@ async function run(text: string, automatic: boolean) {
       <fieldset class="stack" :disabled="loading">
         <Profile v-model:ms="ms" v-model:color="color" />
       </fieldset>
-      <small v-if="color === 'auto'">We zoeken {{ name }} in de PGN-kopregels.</small>
+      <small v-if="color === 'auto'"
+        >{{ tr('We zoeken') }} {{ name }} {{ tr('in de PGN-kopregels.') }}</small
+      >
       <template v-if="job || batch">
         <strong v-if="batch">{{ tr('Partijen in wachtrij') }} · {{ batch }}</strong>
         <progress :value="done" :max="total"></progress>

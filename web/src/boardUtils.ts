@@ -25,3 +25,18 @@ export function playClick() {
   tone.start();
   tone.stop(t + 0.06);
 }
+
+export function materialAfter(initial: string, moves: string[]) {
+  const board = new Chess(initial);
+  const captured: Record<string, string[]> = { w: [], b: [] };
+  for (const move of moves) {
+    const m = board.move(move);
+    if (m.captured)
+      captured[m.color].push((m.color === 'w' ? 'b' : 'w') + m.captured.toUpperCase());
+  }
+  let balance = 0;
+  for (const p of board.board().flat()) {
+    if (p) balance += (p.color === 'w' ? 1 : -1) * { p: 1, b: 3, n: 3, r: 5, q: 9, k: 0 }[p.type];
+  }
+  return { captured, balance };
+}

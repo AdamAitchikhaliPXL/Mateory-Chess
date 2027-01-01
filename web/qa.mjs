@@ -25,7 +25,7 @@ const nav = async (path, selector) => {
 const shot = async (name) => {
   await page.waitForTimeout(300);
   await page.screenshot({
-    path: 'docs/screens/' + name + '.png',
+    path: 'data/qa-screens/' + name + '.png',
     fullPage: page.viewportSize().width > 940,
   });
   const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -143,6 +143,7 @@ try {
       ['review/' + game.id + '?ply=89', '.moves', 'review'],
       ['history', '.entry', 'history'],
       ['import', 'textarea', 'import'],
+      ['browser', 'output', 'browser'],
       ['stats', '.trend', 'stats'],
       ['settings', 'input', 'settings'],
       ['training', '[data-square]', 'practice'],
@@ -155,6 +156,24 @@ try {
   page.once('dialog', (dialog) => dialog.accept());
   await page.locator('[title=Verwijderen]').first().click();
   await page.waitForFunction(() => document.querySelectorAll('.entry').length === 1);
+  fixtures.splice(
+    0,
+    fixtures.length,
+    ...['e4 e5', 'd4 d5'].map((moves, i) => ({
+      white: 'chikhalii',
+      black: 'QA',
+      url: 'https://www.chess.com/game/live/90' + i,
+      pgn: '[White "chikhalii"]\n[Black "QA"]\n\n1. ' + moves + ' 1-0',
+    })),
+  );
+  await nav('import', 'textarea');
+  await click('Chess.com');
+  await click('Partijen ophalen');
+  await page.getByRole('button', { name: /Partijen in wachtrij/ }).click();
+  await click('Annuleren');
+  await page.getByRole('button', { name: /Hervatten/ }).click();
+  await page.getByText(/nieuw · \d+ bestaand · 0 mislukt/).waitFor({ timeout: 20000 });
+  assert.equal((await (await page.request.get(root + '/api/games')).json()).length, 3);
   console.log('errors', errors);
   assert.deepEqual(errors, []);
 } finally {

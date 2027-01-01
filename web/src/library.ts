@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { ref } from 'vue';
 import type { Game } from './types';
 export const games = ref<Game[]>([]);
@@ -7,6 +8,8 @@ export async function api(path: string, body?: object, method = body ? 'POST' : 
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw Error('Lokale server niet beschikbaar.');
   });
   if (!r.ok)
     throw Error((await r.json().catch(() => ({}))).detail || 'Lokale server niet beschikbaar.');
@@ -34,5 +37,5 @@ export const outcome = (g: Game) =>
 export const pct = (n: number) => (Number.isFinite(n) ? Math.round(n) + '%' : '–');
 export function clock(tc: string) {
   const m = /^(\d+)(\+\d+)?$/.exec(tc);
-  return m && +m[1] % 60 === 0 ? +m[1] / 60 + ' min' + (m[2] || '') : tc || 'Onbekend';
+  return m && +m[1] % 60 === 0 ? +m[1] / 60 + ' min' + (m[2] || '') : tc || tr('Onbekend');
 }

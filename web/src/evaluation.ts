@@ -1,6 +1,7 @@
+import { tr } from './i18n';
 import type { Score } from './types';
 export function format(s: Score) {
-  if (s.mate === 0) return 'Mat';
+  if (s.mate === 0) return tr('Mat');
   if (s.mate != null) return (s.mate > 0 ? '+' : '−') + 'M' + Math.abs(s.mate);
   return ((s.cp ?? 0) > 0 ? '+' : '') + ((s.cp ?? 0) / 100).toFixed(2);
 }

@@ -12,7 +12,7 @@ Begin met één vraag. Wat gebeurt er vanaf het moment dat je een PGN plakt tot 
 | src/analysis.py, candidates.py, variation.py | Engineproces, MultiPV en eigen varianten |
 | src/coach.py, tactics.py | Score, Nederlandse uitleg, puzzelkeuze en tactische patronen |
 | src/database.py, insights.py | SQLite-tabellen, transacties, statistieken en CSV |
-| web/src/main.ts, App.vue, library.ts, types.ts | Router, menu, HTTP, gedeelde partijgegevens en instellingen |
+| web/src/main.ts, local.ts, App.vue, library.ts, types.ts | Router, menu, HTTP, gedeelde partijgegevens en instellingen |
 | web/src/ImportGame.vue, Profile.vue | Invoer, tempo van de analyse en wachtrij |
 | web/src/Review.vue, Board.vue, evaluation.ts, boardUtils.ts | Partijpositie, bediening, visuele score en UCI-notatie |
 | web/src/Overview.vue, Trend.vue, PlayerProfile.vue | Dashboard, geschiedenis, statistieken, grafiek en trainingsadvies |
@@ -125,7 +125,7 @@ ORDER BY g.id;
 
 Houd bij een wijziging drie vragen bij. Welke invoer is geldig? Wat moet er gebeuren als de engine stopt? Hoe bewijs ik dat eerder opgeslagen gegevens intact zijn? Draai eerst een gerichte pytest-test, daarna de hele suite, de frontendbuild en qa.py. De browsercontrole gebruikt een aparte database. Nieuwe schermafbeeldingen kunnen verschillen door het tijdsbudget.
 
-Bij een toekomstige browsereditie verplaatst de engine naar een Web Worker op het toestel. IndexedDB kan lokale partijen bewaren. Een optionele Cloudflare Worker kan later kleine samenvattingen synchroniseren. Een native .exe kan daar niet rechtstreeks de rol van de lokale Python-subprocessen overnemen. Zie [de architectuurvergelijking](CLOUDFLARE_DEPLOYMENT.md).
+In BrowserAnalysis.vue volgt een watcher de stelling. engine.ts start na 200 ms een Web Worker en stuurt UCI-opdrachten. Bij een andere stelling wordt het oude werk afgebroken. De gewone partijreview gebruikt nog steeds Python. IndexedDB kan lokale partijen bewaren. Een optionele Cloudflare Worker kan later kleine samenvattingen synchroniseren. Een native .exe kan daar niet rechtstreeks de rol van de lokale Python-subprocessen overnemen. Zie [de architectuurvergelijking](CLOUDFLARE_DEPLOYMENT.md).
 
 ## Leerplanning
 

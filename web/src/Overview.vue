@@ -78,11 +78,18 @@ const sections = computed(() => [
   { title: 'Speeltempo', rows: groups((g) => clock(g.headers.TimeControl)) },
   {
     title: 'Openingen',
-    rows: groups((g) => [g.headers.ECO, g.headers.Opening].filter(Boolean).join(' · ')).slice(0, 8),
+    rows: groups((g) =>
+      [g.headers.ECO, tr(g.headers.Opening || 'Onbekend')].filter(Boolean).join(' · '),
+    ).slice(0, 8),
   },
 ]);
 async function remove(g: Game) {
-  if (!confirm('Partij tegen ' + opponent(g) + ' met analyse en pogingen verwijderen?')) return;
+  if (
+    !confirm(
+      tr('Partij tegen {name} met analyse en pogingen verwijderen?').replace('{name}', opponent(g)),
+    )
+  )
+    return;
   try {
     await api('games/' + g.id, undefined, 'DELETE');
     await reload();
@@ -100,7 +107,9 @@ function download(g: Game) {
 </script>
 <template>
   <div class="pagehead">
-    <small v-if="!stats && !history" class="eyebrow">Every move tells a story.</small>
+    <small v-if="!stats && !history" class="eyebrow">{{
+      tr('Elke zet vertelt een verhaal.')
+    }}</small>
     <h1>
       {{
         history
@@ -160,7 +169,8 @@ function download(g: Game) {
             <small class="eyebrow"> {{ tr('Laatste analyse') }} </small>
             <h2>{{ opponent(latest) }}</h2>
             <span class="muted"
-              >{{ latest.headers.Opening }} · {{ clock(latest.headers.TimeControl) }}</span
+              >{{ tr(latest.headers.Opening || 'Onbekend') }} ·
+              {{ clock(latest.headers.TimeControl) }}</span
             >
             <RouterLink class="btn" :to="'/review/' + latest.id + '?ply=' + keyMove">
               {{ tr('Bekijk partij') }} <ArrowUpRight
@@ -199,18 +209,18 @@ function download(g: Game) {
       </div>
     </template>
     <div v-else class="filters">
-      <input :placeholder="tr('Zoek tegenstander')" v-model="q" aria-label="Tegenstander" />
+      <input :placeholder="tr('Zoek tegenstander')" v-model="q" :aria-label="tr('Tegenstander')" />
       <select v-model="side" :aria-label="tr('Kleur')">
         <option value="">{{ tr('Elke kleur') }}</option>
         <option value="Wit">{{ tr('Wit') }}</option>
         <option value="Zwart">{{ tr('Zwart') }}</option>
       </select>
-      <select v-model="result" aria-label="Resultaat">
+      <select v-model="result" :aria-label="tr('Resultaat')">
         <option value="">{{ tr('Elk resultaat') }}</option>
         <option v-for="o in outcomes" :value="o">{{ tr(o) }}</option>
       </select>
-      <input type="date" aria-label="Datum" v-model="date" />
-      <select v-model="time" aria-label="Tempo">
+      <input type="date" :aria-label="tr('Datum')" v-model="date" />
+      <select v-model="time" :aria-label="tr('Tempo')">
         <option value="">{{ tr('Elk tempo') }}</option>
         <option
           v-for="t in new Set(games.map((g) => g.headers.TimeControl).filter(Boolean))"
@@ -219,7 +229,7 @@ function download(g: Game) {
           {{ clock(t) }}
         </option>
       </select>
-      <select v-model="sort" aria-label="Sortering">
+      <select v-model="sort" :aria-label="tr('Sortering')">
         <option>Recent</option>
         <option value="Nauwkeurigheid">{{ tr('Nauwkeurigheid') }}</option>
         <option value="Fouten">{{ tr('Fouten') }}</option>
@@ -231,11 +241,11 @@ function download(g: Game) {
           <h2>{{ tr(history ? 'Alle analyses' : 'Recente partijen') }}</h2>
           <RouterLink v-if="!history" to="/history"> {{ tr('Alles bekijken') }} </RouterLink>
         </div>
-        <p v-if="message" role="alert">{{ message }}</p>
+        <p v-if="message" role="alert">{{ tr(message) }}</p>
         <p v-if="!list.length">{{ tr('Geen partijen met deze filters.') }}</p>
         <div v-for="g in list" :key="g.id" class="game">
           <RouterLink :to="'/review/' + g.id" class="entry">
-            <span class="disc" :class="{ white: g.white }" :title="color(g)"></span>
+            <span class="disc" :class="{ white: g.white }" :title="tr(color(g))"></span>
             <span
               ><b>{{ opponent(g) }}</b
               ><small>{{ g.headers.Date }} · {{ clock(g.headers.TimeControl) }}</small></span

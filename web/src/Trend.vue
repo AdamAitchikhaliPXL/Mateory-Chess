@@ -35,7 +35,7 @@ const format = (v: number) => (metric.value === 'Nauwkeurigheid' ? pct(v) : Stri
   <section class="panel stack">
     <div class="row spread">
       <h2>{{ tr('Vorm') }}</h2>
-      <select aria-label="Grafiek" v-model="metric" style="width: auto">
+      <select :aria-label="tr('Grafiek')" v-model="metric" style="width: auto">
         <option value="Nauwkeurigheid">{{ tr('Nauwkeurigheid') }}</option>
         <option>Rating</option>
         <option>Blunders</option>

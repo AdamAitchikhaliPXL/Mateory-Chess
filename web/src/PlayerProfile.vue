@@ -35,7 +35,7 @@ api('profile')
       <div
         class="row spread"
         v-if="report.losses != null"
-        title="Som van lokale dalingen na maximaal twee vervolgzetten, ook bij offers"
+        :title="tr('Som van lokale dalingen na maximaal twee vervolgzetten, ook bij offers')"
       >
         {{ tr('Materiaalverlies in varianten') }} <b>{{ report.losses }}</b>
       </div>

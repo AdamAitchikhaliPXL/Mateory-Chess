@@ -23,6 +23,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -NoBrowser
 
 De uitvoeringsoptie geldt alleen voor het gestarte PowerShell-proces. De stopopdracht geeft uitsluitend een signaal aan de Mateory-launcher. Bij problemen kijk je in `data/server.log`. Controleer poort 8765, het pad naar Python en de beschikbaarheid van Stockfish. Na een update voer je setup opnieuw uit.
 
+## Browseranalyse
+
+Open **Nieuwe partij → Browseranalyse** of [het analysebord](http://127.0.0.1:8765/#/browser). Speel zetten of plak een PGN. Stap met de pijlen door de partij. Een nieuwe zet vervangt het vervolg in dit scherm. Stockfish 18 Lite rekent in een Web Worker per stelling met 500 ms zoektijd. De score geldt voor wit. De browser bewaart de partij niet. De gewone import blijft de lokale Python-versie met Stockfish 19 en SQLite gebruiken.
+
+Voor een losse lokale proef zonder API gebruik je vanuit de projectmap na installatie:
+
+```powershell
+npm.cmd --prefix web run build:browser
+node web/qa-browser.mjs
+```
+
+[Stockfish.js 18.0.0](https://github.com/nmrugg/stockfish.js/tree/v18.0.0) valt onder [GPLv3](web/public/stockfish-license.txt). Zie de [DEV-controle](docs/CLOUDFLARE_DEPLOYMENT.md) voor de beperkingen van deze build.
+
 ## Mogelijkheden
 
 - PGN plakken of uploaden, maximaal 256 KiB en 500 halfzetten. Alleen standaardschaak met definitieve uitslag. Chess.com-import gebruikt op verzoek de openbare Published Data API. Kies de 50 meest recente partijen of haal de archieflijst op en kies een volledige maand. Een link wordt binnen de selectie gezocht. Bij meerdere maanden herhaal je de import per maand. De wachtrij verwerkt de selectie één voor één zolang het scherm open blijft.
@@ -73,7 +86,7 @@ web\node_modules\.bin\playwright.cmd install firefox
 .venv\Scripts\python.exe qa.py
 ```
 
-De browsercontrole gebruikt een tijdelijke database en vernieuwt de screenshots met de twee voorbeeldpartijen. Zoekresultaten kunnen per run variëren. Voor hot reload start je de lokale app en daarna `npm.cmd --prefix web run dev`. Vite stuurt /api door naar poort 8765. Zie ook [OpenAPI](http://127.0.0.1:8765/docs).
+De browsercontrole gebruikt een tijdelijke database en schrijft de screenshots naar `data/qa-screens`. Zoekresultaten kunnen per run variëren. Voor hot reload start je de lokale app en daarna `npm.cmd --prefix web run dev`. Vite stuurt /api door naar poort 8765. Zie ook [OpenAPI](http://127.0.0.1:8765/docs).
 
 ## Verder lezen
 
@@ -90,10 +103,10 @@ De browsercontrole gebruikt een tijdelijke database en vernieuwt de screenshots 
 ## Roadmap
 
 1. Analyse en coach. Meer gecontroleerde offertests en verdedigingen, vooral bij diepere matpuzzels. Een enginebudget is geen bewijs dat een mat niet bestaat.
-2. Interface. Resterende Nederlandse foutmeldingen en detailteksten vertalen. De Engelse coach vat de gevonden feiten korter samen. Testen op fysieke mobiele apparaten.
+2. Interface. De Engelse coach vat de gevonden feiten korter samen. Testen op fysieke mobiele apparaten.
 3. Data. Paginering, een hervatbare wachtrij voor meerdere maanden en eigen data-oefeningen. De huidige API laadt de volledige bibliotheek. Openingen werken met zetvolgorde en kunnen transposities missen.
 4. Kwaliteit. Schone Windows-installatie en optionele CI na controle van de kostengrens. Bijgewerkte analyses ontstaan via Opnieuw analyseren. Oude gecachte analyses bevatten mogelijk nog geen varianten.
-5. Hosting. Eerst een lokale WASM-proef en licentiecontrole. Geen livegang of definitieve release zonder toestemming.
+5. Hosting. Controleer het volledige bronpakket en de toegangsrechten voor de WASM-proef. Geen livegang of definitieve release zonder toestemming.
 
 ## Bronnen en licenties
 
